@@ -89,7 +89,17 @@ const translations = {
         admin_filter_module: "Filtrer par module :",
         admin_all_modules: "Tous les modules",
         btn_add_questions: "Ajouter Questions",
-        btn_delete: "Supprimer"
+        btn_delete: "Supprimer",
+        btn_logout: "Déconnexion",
+
+        // Login Page
+        login_title: "Espace Professeur • Connexion",
+        login_subtitle: "Accès sécurisé pour la gestion pédagogique des cours et examens TCF Canada.",
+        login_email_label: "Courriel ou Nom d'utilisateur",
+        login_password_label: "Mot de passe",
+        login_demo_creds: "Identifiants par défaut du Professeur :",
+        login_btn_submit: "Se Connecter à l'Espace Professeur",
+        login_back_home: "Retour à l'accueil du site"
     },
     en: {
         // Navigation
@@ -179,7 +189,17 @@ const translations = {
         admin_filter_module: "Filter by module:",
         admin_all_modules: "All Modules",
         btn_add_questions: "Add Questions",
-        btn_delete: "Delete"
+        btn_delete: "Delete",
+        btn_logout: "Log Out",
+
+        // Login Page
+        login_title: "Teacher Space • Sign In",
+        login_subtitle: "Secure portal for managing TCF Canada lessons, questions and exam settings.",
+        login_email_label: "Email or Username",
+        login_password_label: "Password",
+        login_demo_creds: "Default Teacher Credentials:",
+        login_btn_submit: "Sign In to Teacher Space",
+        login_back_home: "Back to Home Page"
     }
 };
 
