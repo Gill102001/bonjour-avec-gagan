@@ -10,10 +10,10 @@
         <div class="space-y-1">
             <div class="inline-flex items-center space-x-2 bg-amber-500/20 text-amber-300 px-3 py-0.5 rounded-full text-xs font-bold border border-amber-500/30">
                 <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                <span>Tableau de Bord Pédagogique</span>
+                <span data-i18n="admin_portal_tag">Tableau de Bord Pédagogique</span>
             </div>
-            <h1 class="text-2xl sm:text-3xl font-extrabold">Espace Professeur : Bonjour avec Gagan</h1>
-            <p class="text-slate-300 text-xs sm:text-sm font-light">
+            <h1 class="text-2xl sm:text-3xl font-extrabold" data-i18n="admin_title">Espace Professeur : Bonjour avec Gagan</h1>
+            <p class="text-slate-300 text-xs sm:text-sm font-light" data-i18n="admin_desc">
                 Gérez vos banques de questions hebdomadaires, ajustez les scénarios d'examen et personnalisez les consignes de l'examinateur IA sans toucher au code.
             </p>
         </div>
@@ -21,7 +21,7 @@
         <div class="flex items-center space-x-3">
             <button onclick="openNewTopicModal()" class="px-5 py-2.5 bg-canadian-600 hover:bg-canadian-700 text-white font-bold rounded-xl shadow transition flex items-center space-x-2 text-xs">
                 <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                <span>Créer un Nouveau Sujet</span>
+                <span data-i18n="btn_new_topic">Créer un Nouveau Sujet</span>
             </button>
         </div>
     </div>
@@ -31,19 +31,19 @@
         <nav class="flex space-x-4 sm:space-x-8 text-sm font-bold">
             <button onclick="switchAdminTab('topics')" id="atab-topics" class="py-3 px-1 border-b-2 border-brand-600 text-brand-600 flex items-center space-x-2">
                 <i data-lucide="book-open" class="w-4 h-4"></i>
-                <span>Banque de Sujets & Questions</span>
+                <span data-i18n="admin_tab_topics">Banque de Sujets & Questions</span>
             </button>
             <button onclick="switchAdminTab('prompts')" id="atab-prompts" class="py-3 px-1 border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center space-x-2">
                 <i data-lucide="bot" class="w-4 h-4"></i>
-                <span>Instructions de l'IA (Prompt)</span>
+                <span data-i18n="admin_tab_prompts">Instructions de l'IA (Prompt)</span>
             </button>
             <button onclick="switchAdminTab('evaluations')" id="atab-evaluations" class="py-3 px-1 border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center space-x-2">
                 <i data-lucide="award" class="w-4 h-4"></i>
-                <span>Notes & Corrections Étudiants</span>
+                <span data-i18n="admin_tab_evals">Notes & Corrections Étudiants</span>
             </button>
             <button onclick="switchAdminTab('students')" id="atab-students" class="py-3 px-1 border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center space-x-2">
                 <i data-lucide="users" class="w-4 h-4"></i>
-                <span>Comptes Étudiants</span>
+                <span data-i18n="admin_tab_students">Comptes Étudiants</span>
             </button>
         </nav>
     </div>
@@ -53,11 +53,11 @@
         
         <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div class="flex items-center space-x-2">
-                <span class="text-xs font-bold uppercase text-slate-400">Filtrer par module :</span>
+                <span class="text-xs font-bold uppercase text-slate-400" data-i18n="admin_filter_module">Filtrer par module :</span>
                 <select id="topic-filter-module" onchange="loadAdminTopics()" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 bg-white">
-                    <option value="">Tous les modules</option>
-                    <option value="speaking">Expression Orale</option>
-                    <option value="writing">Expression Écrite</option>
+                    <option value="" data-i18n="admin_all_modules">Tous les modules</option>
+                    <option value="speaking">Expression Orale (Speaking)</option>
+                    <option value="writing">Expression Écrite (Writing)</option>
                 </select>
             </div>
             <span class="text-xs text-slate-400" id="admin-topic-count">0 sujet(s) actif(s)</span>
@@ -108,7 +108,7 @@
     <div id="section-evaluations" class="hidden space-y-6">
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="font-bold text-slate-900 text-sm">Évaluations Récentes des Candidats</h3>
+                <h3 class="font-bold text-slate-900 text-sm">Évaluations Récentes des Candidats / Student Scores</h3>
                 <span class="text-xs text-slate-400">Cliquez pour réécouter ou réviser la note</span>
             </div>
 
@@ -121,7 +121,7 @@
     <!-- TAB 4: Students Management -->
     <div id="section-students" class="hidden space-y-6">
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
-            <h3 class="font-bold text-slate-900 text-sm">Comptes Étudiants Inscrits</h3>
+            <h3 class="font-bold text-slate-900 text-sm">Comptes Étudiants Inscrits / Enrolled Students</h3>
             <div id="admin-students-table-container" class="overflow-x-auto text-xs">
                 <!-- Dynamically populated -->
             </div>
@@ -134,7 +134,7 @@
 <div id="modal-new-topic" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 class="font-bold text-slate-900 text-base" id="topic-modal-title">Nouveau Sujet Hebdomadaire</h3>
+            <h3 class="font-bold text-slate-900 text-base" id="topic-modal-title">Nouveau Sujet Hebdomadaire / New Weekly Topic</h3>
             <button onclick="closeTopicModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">&times;</button>
         </div>
 
@@ -143,12 +143,12 @@
                 <div>
                     <label class="font-bold text-slate-700">Module</label>
                     <select id="modal-module-type" class="w-full p-2 border rounded-lg mt-1">
-                        <option value="speaking">Expression Orale</option>
-                        <option value="writing">Expression Écrite</option>
+                        <option value="speaking">Expression Orale (Speaking)</option>
+                        <option value="writing">Expression Écrite (Writing)</option>
                     </select>
                 </div>
                 <div>
-                    <label class="font-bold text-slate-700">Numéro de Tâche</label>
+                    <label class="font-bold text-slate-700">Numéro de Tâche / Task</label>
                     <select id="modal-task-number" class="w-full p-2 border rounded-lg mt-1">
                         <option value="1">Tâche 1</option>
                         <option value="2">Tâche 2</option>
@@ -158,27 +158,27 @@
             </div>
 
             <div>
-                <label class="font-bold text-slate-700">Titre du Sujet</label>
-                <input type="text" id="modal-title" required class="w-full p-2 border rounded-lg mt-1" placeholder="Ex: Semaine 3 - Travail et Loisirs au Canada">
+                <label class="font-bold text-slate-700">Titre du Sujet / Topic Title</label>
+                <input type="text" id="modal-title" required class="w-full p-2 border rounded-lg mt-1" placeholder="Ex: Week 2 - Personal Background & Leisure">
             </div>
 
             <div>
-                <label class="font-bold text-slate-700">Numéro de Semaine</label>
+                <label class="font-bold text-slate-700">Numéro de Semaine / Week Number</label>
                 <input type="number" id="modal-week" value="1" class="w-full p-2 border rounded-lg mt-1">
             </div>
 
             <div>
-                <label class="font-bold text-slate-700">Scénario / Consigne détaillée</label>
+                <label class="font-bold text-slate-700">Scénario / Consigne détaillée (French Scenario)</label>
                 <textarea id="modal-scenario" rows="4" class="w-full p-2 border rounded-lg mt-1" placeholder="Scénario du jeu de rôle ou sujet de discussion..."></textarea>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
                 <div>
-                    <label class="font-bold text-slate-700">Temps d'examen (secondes)</label>
+                    <label class="font-bold text-slate-700">Temps d'examen / Duration (seconds)</label>
                     <input type="number" id="modal-exam-time" value="120" class="w-full p-2 border rounded-lg mt-1">
                 </div>
                 <div>
-                    <label class="font-bold text-slate-700">Niveau de difficulté</label>
+                    <label class="font-bold text-slate-700">Niveau de difficulté / Difficulty</label>
                     <input type="text" id="modal-difficulty" value="Intermédiaire (B1-B2)" class="w-full p-2 border rounded-lg mt-1">
                 </div>
             </div>
@@ -195,19 +195,19 @@
 <div id="modal-add-question" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-xl w-full p-6 space-y-4 shadow-2xl">
         <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 class="font-bold text-slate-900 text-base">Ajouter des questions à la banque</h3>
+            <h3 class="font-bold text-slate-900 text-base">Ajouter des questions à la banque / Add Questions</h3>
             <button onclick="closeQuestionModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">&times;</button>
         </div>
 
         <div class="space-y-3 text-xs">
             <input type="hidden" id="qmodal-topic-id">
             <div>
-                <label class="font-bold text-slate-700">Catégorie thématique</label>
+                <label class="font-bold text-slate-700">Catégorie thématique / Category</label>
                 <input type="text" id="qmodal-category" placeholder="Ex: 01 Identité et lieu de vie" class="w-full p-2 border rounded-lg mt-1">
             </div>
 
             <div>
-                <label class="font-bold text-slate-700">Ajout par lot (Collez vos questions ligne par ligne) :</label>
+                <label class="font-bold text-slate-700">Ajout par lot / Bulk Paste (Collez vos questions ligne par ligne) :</label>
                 <textarea id="qmodal-bulk-text" rows="6" placeholder="Pouvez-vous vous présenter ?&#10;Depuis combien de temps vivez-vous au Canada ?&#10;Où habitez-vous actuellement ?" class="w-full p-2 border rounded-lg mt-1"></textarea>
             </div>
 

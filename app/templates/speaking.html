@@ -10,15 +10,15 @@
         
         <!-- Task Navigator Tabs -->
         <div class="flex items-center space-x-2">
-            <span class="text-xs font-bold uppercase text-slate-400 mr-2">Épreuve :</span>
+            <span class="text-xs font-bold uppercase text-slate-400 mr-2" data-i18n="speaking_task_label">Épreuve :</span>
             <button onclick="selectSpeakingTask(1)" id="tab-task-1" class="px-4 py-2 rounded-xl font-bold text-xs transition border flex items-center space-x-1.5 bg-brand-600 text-white border-brand-600 shadow-sm">
-                <span>Tâche 1 (Interview)</span>
+                <span data-i18n="speaking_task1">Tâche 1 (Interview)</span>
             </button>
             <button onclick="selectSpeakingTask(2)" id="tab-task-2" class="px-4 py-2 rounded-xl font-bold text-xs transition border flex items-center space-x-1.5 bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200">
-                <span>Tâche 2 (Jeu de rôle)</span>
+                <span data-i18n="speaking_task2">Tâche 2 (Jeu de rôle)</span>
             </button>
             <button onclick="selectSpeakingTask(3)" id="tab-task-3" class="px-4 py-2 rounded-xl font-bold text-xs transition border flex items-center space-x-1.5 bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200">
-                <span>Tâche 3 (Opinion)</span>
+                <span data-i18n="speaking_task3">Tâche 3 (Opinion)</span>
             </button>
         </div>
 
@@ -26,13 +26,13 @@
         <div class="flex items-center space-x-4">
             <div id="mode-badge" class="px-3 py-1 bg-blue-50 border border-blue-200 text-brand-700 text-xs font-bold rounded-lg flex items-center space-x-1.5">
                 <span class="w-2 h-2 rounded-full bg-brand-500 animate-pulse"></span>
-                <span id="mode-text">Mode Entraînement</span>
+                <span id="mode-text" data-i18n="speaking_mode_practice">Mode Entraînement</span>
             </div>
 
             <!-- Prep Timer (For Task 2) -->
             <div id="prep-timer-container" class="hidden items-center space-x-2 px-3 py-1 bg-amber-50 border border-amber-300 text-amber-800 text-xs font-bold rounded-lg">
                 <i data-lucide="hourglass" class="w-3.5 h-3.5 text-amber-600"></i>
-                <span>Préparation : <span id="prep-timer">02:00</span></span>
+                <span><span data-i18n="speaking_prep_label">Préparation :</span> <span id="prep-timer">02:00</span></span>
             </div>
 
             <!-- Exam Timer -->
@@ -74,9 +74,9 @@
                         <span id="ai-status-dot" class="absolute -bottom-1 -right-1 w-4 h-4 bg-slate-400 border-2 border-white rounded-full"></span>
                     </div>
                     <div>
-                        <div class="font-bold text-slate-900">Examinateur Officiel IA</div>
+                        <div class="font-bold text-slate-900" data-i18n="speaking_examiner_name">Examinateur Officiel IA</div>
                         <div class="text-xs font-semibold text-slate-500 flex items-center space-x-1">
-                            <span id="ai-status-label">En attente de démarrage...</span>
+                            <span id="ai-status-label" data-i18n="speaking_status_waiting">En attente de démarrage...</span>
                         </div>
                     </div>
                 </div>
@@ -85,7 +85,7 @@
                 <div class="text-right space-y-1">
                     <div class="text-[11px] font-bold uppercase text-slate-400 flex items-center justify-end space-x-1">
                         <i data-lucide="radio" class="w-3 h-3 text-red-500"></i>
-                        <span>Silence : <span id="silence-counter">0s</span> / 15s</span>
+                        <span><span data-i18n="speaking_silence_label">Silence :</span> <span id="silence-counter">0s</span> / 15s</span>
                     </div>
                     <div class="w-28 bg-slate-100 rounded-full h-2 overflow-hidden border border-slate-200">
                         <div id="silence-bar" class="bg-amber-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
@@ -98,7 +98,7 @@
                 <canvas id="waveform-canvas" width="600" height="120" class="w-full h-28"></canvas>
                 <div id="waveform-overlay" class="absolute inset-0 flex items-center justify-center bg-slate-950/70 text-slate-400 text-xs font-medium space-x-2">
                     <i data-lucide="mic-off" class="w-4 h-4"></i>
-                    <span>Microphone en pause</span>
+                    <span data-i18n="speaking_mic_off">Microphone en pause</span>
                 </div>
             </div>
 
@@ -115,17 +115,17 @@
                 <div class="flex items-center space-x-2">
                     <button id="btn-start" onclick="startSpeakingSession()" class="px-5 py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl shadow-md transition flex items-center space-x-2 text-sm">
                         <i data-lucide="play" class="w-4 h-4"></i>
-                        <span>Démarrer l'Épreuve</span>
+                        <span data-i18n="btn_start_exam">Démarrer l'Épreuve</span>
                     </button>
                     <button id="btn-pause" onclick="togglePauseSpeaking()" disabled class="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition flex items-center space-x-1.5 text-sm disabled:opacity-50">
                         <i data-lucide="pause" class="w-4 h-4"></i>
-                        <span id="pause-text">Pause</span>
+                        <span id="pause-text" data-i18n="btn_pause">Pause</span>
                     </button>
                 </div>
 
                 <button id="btn-finish" onclick="finishSpeakingSession()" disabled class="px-5 py-3 bg-canadian-600 hover:bg-canadian-700 text-white font-bold rounded-xl shadow-md transition flex items-center space-x-2 text-sm disabled:opacity-50">
                     <i data-lucide="check-circle" class="w-4 h-4"></i>
-                    <span>Terminer & Noter</span>
+                    <span data-i18n="btn_finish_grade">Terminer & Noter</span>
                 </button>
             </div>
 
@@ -137,14 +137,14 @@
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div class="flex items-center space-x-2">
                     <i data-lucide="message-square" class="w-4 h-4 text-brand-600"></i>
-                    <h3 class="font-bold text-sm text-slate-900">Transcription en direct</h3>
+                    <h3 class="font-bold text-sm text-slate-900" data-i18n="transcript_title">Transcription en direct</h3>
                 </div>
                 <span class="text-[11px] font-semibold text-slate-400" id="turn-counter">0 échange(s)</span>
             </div>
 
             <!-- Messages Stream -->
             <div id="transcript-feed" class="flex-grow overflow-y-auto space-y-3 py-4 pr-1 text-xs">
-                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 text-slate-600 italic">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 text-slate-600 italic" data-i18n="transcript_feed_placeholder">
                     La transcription de vos échanges oraux avec l'examinateur s'affichera ici en temps réel.
                 </div>
             </div>
@@ -152,20 +152,20 @@
             <!-- Live recognized student speech interim -->
             <div class="pt-3 border-t border-slate-100 space-y-2">
                 <div class="flex items-center justify-between text-[11px] text-slate-500">
-                    <span class="font-semibold">Votre voix détectée :</span>
+                    <span class="font-semibold" data-i18n="voice_detected_label">Votre voix détectée :</span>
                     <span class="text-emerald-600 font-bold flex items-center space-x-1">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
-                        <span>Micro actif</span>
+                        <span data-i18n="mic_active_label">Micro actif</span>
                     </span>
                 </div>
-                <div id="interim-speech-preview" class="p-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs italic min-h-[38px] flex items-center">
+                <div id="interim-speech-preview" class="p-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs italic min-h-[38px] flex items-center" data-i18n="mic_listening_placeholder">
                     Parlez dans votre micro...
                 </div>
 
                 <!-- Text fallback input (in case mic is unavailable) -->
                 <div class="flex items-center space-x-2 pt-1">
-                    <input type="text" id="text-fallback-input" placeholder="Saisir votre réponse si micro inactif..." class="flex-grow px-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-brand-500">
-                    <button onclick="sendFallbackSpeech()" class="px-3 py-1.5 bg-slate-800 text-white rounded-lg text-xs font-semibold hover:bg-slate-700">Envoyer</button>
+                    <input type="text" id="text-fallback-input" placeholder="Saisir votre réponse si micro inactif..." data-i18n-placeholder="text_fallback_placeholder" class="flex-grow px-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-1 focus:ring-brand-500">
+                    <button onclick="sendFallbackSpeech()" class="px-3 py-1.5 bg-slate-800 text-white rounded-lg text-xs font-semibold hover:bg-slate-700" data-i18n="btn_send">Envoyer</button>
                 </div>
             </div>
 

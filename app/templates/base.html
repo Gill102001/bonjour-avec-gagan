@@ -59,7 +59,7 @@
                         </div>
                         <div>
                             <span class="text-lg font-extrabold text-brand-900 tracking-tight">Bonjour avec Gagan</span>
-                            <span class="hidden md:inline-block ml-2 text-xs font-semibold px-2 py-0.5 bg-red-100 text-canadian-700 rounded-full border border-red-200">
+                            <span data-i18n="nav_tag" class="hidden md:inline-block ml-2 text-xs font-semibold px-2 py-0.5 bg-red-100 text-canadian-700 rounded-full border border-red-200">
                                 TCF Canada IA
                             </span>
                         </div>
@@ -68,28 +68,39 @@
 
                 <!-- Navigation Links -->
                 <nav class="hidden md:flex items-center space-x-1 lg:space-x-3">
-                    <a href="/" class="px-3 py-2 text-sm font-semibold rounded-lg text-slate-700 hover:text-brand-600 hover:bg-slate-100 transition">
+                    <a href="/" class="px-3 py-2 text-sm font-semibold rounded-lg text-slate-700 hover:text-brand-600 hover:bg-slate-100 transition" data-i18n="nav_home">
                         Accueil
                     </a>
                     <a href="/speaking" class="px-3 py-2 text-sm font-semibold rounded-lg text-slate-700 hover:text-brand-600 hover:bg-slate-100 transition flex items-center space-x-1.5">
                         <i data-lucide="mic" class="w-4 h-4 text-brand-600"></i>
-                        <span>Expression Orale</span>
+                        <span data-i18n="nav_speaking">Expression Orale</span>
                     </a>
                     <a href="/writing" class="px-3 py-2 text-sm font-semibold rounded-lg text-slate-700 hover:text-brand-600 hover:bg-slate-100 transition flex items-center space-x-1.5">
                         <i data-lucide="pen-tool" class="w-4 h-4 text-emerald-600"></i>
-                        <span>Expression Écrite</span>
+                        <span data-i18n="nav_writing">Expression Écrite</span>
                     </a>
                     <a href="/dashboard" class="px-3 py-2 text-sm font-semibold rounded-lg text-slate-700 hover:text-brand-600 hover:bg-slate-100 transition flex items-center space-x-1.5">
                         <i data-lucide="layout-dashboard" class="w-4 h-4 text-purple-600"></i>
-                        <span>Tableau de bord</span>
+                        <span data-i18n="nav_dashboard">Tableau de bord</span>
                     </a>
                 </nav>
 
-                <!-- User / Admin Actions -->
+                <!-- Language Toggle & User / Admin Actions -->
                 <div class="flex items-center space-x-3">
+
+                    <!-- Bilingual Switcher: FR / EN -->
+                    <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs">
+                        <button id="lang-btn-fr" onclick="setLanguage('fr')" class="px-2 py-0.5 rounded text-xs font-bold bg-white shadow-sm text-brand-900 border border-slate-200">
+                            🇫🇷 FR
+                        </button>
+                        <button id="lang-btn-en" onclick="setLanguage('en')" class="px-2 py-0.5 rounded text-xs font-semibold text-slate-500 hover:text-slate-800">
+                            🇬🇧 EN
+                        </button>
+                    </div>
+
                     <a href="/admin" class="px-3.5 py-1.5 text-xs font-bold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-slate-400 transition flex items-center space-x-1.5">
                         <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-amber-600"></i>
-                        <span>Espace Professeur</span>
+                        <span data-i18n="nav_teacher">Espace Professeur</span>
                     </a>
                     <div class="h-6 w-px bg-slate-200 hidden sm:block"></div>
                     <div class="hidden sm:flex items-center space-x-2 pl-1">
@@ -118,13 +129,15 @@
                     <span class="text-xs bg-slate-800 px-2.5 py-0.5 rounded text-slate-300">TCF Canada AI Training</span>
                 </div>
                 <div class="text-center md:text-right text-xs text-slate-500">
-                    Conforme aux exigences officielles TCF Canada (France Éducation International & NCLC).<br>
+                    Bilingual Platform (Français / English) • Conforme aux exigences TCF Canada (NCLC).<br>
                     Propulsé par IA vocale interactive et évaluation de prononciation audio.
                 </div>
             </div>
         </div>
     </footer>
 
+    <!-- i18n Translation Script -->
+    <script src="/static/js/i18n.js"></script>
     <script>
         lucide.createIcons();
     </script>

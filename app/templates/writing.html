@@ -10,15 +10,15 @@
         
         <!-- Task Navigator Tabs -->
         <div class="flex items-center space-x-2">
-            <span class="text-xs font-bold uppercase text-slate-400 mr-2">Épreuve :</span>
+            <span class="text-xs font-bold uppercase text-slate-400 mr-2" data-i18n="speaking_task_label">Épreuve :</span>
             <button onclick="selectWritingTask(1)" id="wtab-task-1" class="px-4 py-2 rounded-xl font-bold text-xs transition border flex items-center space-x-1.5 bg-emerald-600 text-white border-emerald-600 shadow-sm">
-                <span>Tâche 1 (Message : 60-120m)</span>
+                <span data-i18n="writing_wtab1">Tâche 1 (Message : 60-120m)</span>
             </button>
             <button onclick="selectWritingTask(2)" id="wtab-task-2" class="px-4 py-2 rounded-xl font-bold text-xs transition border flex items-center space-x-1.5 bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200">
-                <span>Tâche 2 (Récit : 120-150m)</span>
+                <span data-i18n="writing_wtab2">Tâche 2 (Récit : 120-150m)</span>
             </button>
             <button onclick="selectWritingTask(3)" id="wtab-task-3" class="px-4 py-2 rounded-xl font-bold text-xs transition border flex items-center space-x-1.5 bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200">
-                <span>Tâche 3 (Opinion : 120-180m)</span>
+                <span data-i18n="writing_wtab3">Tâche 3 (Opinion : 120-180m)</span>
             </button>
         </div>
 
@@ -26,7 +26,7 @@
         <div class="flex items-center space-x-4">
             <div id="autosave-indicator" class="text-xs font-semibold text-slate-400 flex items-center space-x-1">
                 <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500"></i>
-                <span id="autosave-text">Sauvegarde automatique</span>
+                <span id="autosave-text" data-i18n="writing_autosave">Sauvegarde automatique</span>
             </div>
 
             <!-- Exam Timer -->
@@ -46,7 +46,7 @@
                 <h2 class="text-lg font-bold text-slate-900" id="wtask-title">Rédaction d'un message</h2>
             </div>
             <div class="text-xs font-semibold text-slate-500">
-                Consigne de longueur : <span class="font-bold text-slate-800" id="wtask-word-range">60 à 120 mots</span>
+                <span data-i18n="writing_word_req">Consigne de longueur :</span> <span class="font-bold text-slate-800" id="wtask-word-range">60 à 120 mots</span>
             </div>
         </div>
 
@@ -69,7 +69,7 @@
     <div class="bg-slate-100 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 border border-slate-200">
         <div class="flex items-center space-x-1.5 text-xs font-semibold text-slate-500">
             <i data-lucide="keyboard" class="w-3.5 h-3.5"></i>
-            <span>Caractères français :</span>
+            <span data-i18n="writing_accents_label">Caractères français :</span>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
             <button onclick="insertChar('é')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">é</button>
@@ -91,7 +91,7 @@
 
     <!-- Main Editor -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
-        <textarea id="essay-editor" rows="14" class="w-full p-4 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 font-sans text-sm sm:text-base leading-relaxed text-slate-800 resize-y" placeholder="Rédigez votre réponse ici en français..."></textarea>
+        <textarea id="essay-editor" rows="14" class="w-full p-4 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 font-sans text-sm sm:text-base leading-relaxed text-slate-800 resize-y" placeholder="Rédigez votre réponse ici en français..." data-i18n-placeholder="writing_editor_placeholder"></textarea>
 
         <!-- Live Word Counter & Submit Action -->
         <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 border-t border-slate-100">
@@ -100,15 +100,15 @@
             <div class="flex items-center space-x-3">
                 <div id="word-badge" class="px-4 py-2 rounded-xl text-xs font-extrabold flex items-center space-x-2 bg-amber-50 text-amber-800 border border-amber-200">
                     <i data-lucide="type" class="w-4 h-4"></i>
-                    <span><span id="current-word-count">0</span> mots rédigés</span>
+                    <span><span id="current-word-count">0</span> mots / words</span>
                 </div>
-                <span id="word-status-text" class="text-xs text-slate-500 font-medium">Minimum requis : 60 mots</span>
+                <span id="word-status-text" class="text-xs text-slate-500 font-medium">Minimum : 60 mots</span>
             </div>
 
             <!-- Submit Button -->
             <button onclick="submitWriting()" id="btn-submit-writing" class="w-full sm:w-auto px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition flex items-center justify-center space-x-2 text-sm">
                 <i data-lucide="send" class="w-4 h-4"></i>
-                <span>Soumettre pour Évaluation IA</span>
+                <span data-i18n="btn_submit_writing">Soumettre pour Évaluation IA</span>
             </button>
 
         </div>
