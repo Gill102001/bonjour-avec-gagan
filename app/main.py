@@ -38,27 +38,27 @@ app.include_router(writing_router)
 app.include_router(students_router)
 app.include_router(admin_router)
 
-# HTML Page Routes
+# HTML Page Routes (Using Starlette request=request, name=name signature)
 @app.get("/", response_class=HTMLResponse)
 async def home_page(request: Request):
-    return templates.TemplateResponse("index.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="index.html")
 
 @app.get("/speaking", response_class=HTMLResponse)
 async def speaking_page(request: Request):
-    return templates.TemplateResponse("speaking.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="speaking.html")
 
 @app.get("/writing", response_class=HTMLResponse)
 async def writing_page(request: Request):
-    return templates.TemplateResponse("writing.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="writing.html")
 
 @app.get("/report", response_class=HTMLResponse)
 async def report_page(request: Request, session_id: int = 1):
-    return templates.TemplateResponse("report.html", {"request": request, "session_id": session_id})
+    return templates.TemplateResponse(request=request, name="report.html", context={"session_id": session_id})
 
 @app.get("/dashboard", response_class=HTMLResponse)
 async def dashboard_page(request: Request):
-    return templates.TemplateResponse("dashboard.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="dashboard.html")
 
 @app.get("/admin", response_class=HTMLResponse)
 async def admin_page(request: Request):
-    return templates.TemplateResponse("admin.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="admin.html")
