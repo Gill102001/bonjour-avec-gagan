@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Expression Écrite - Bonjour avec Gagan{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+
+    <!-- Top Task Bar & Timers -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        
+        <!-- Task Navigator Tabs -->
+        <div class="flex items-center space-x-2">
+            <span class="text-xs font-bold uppercase text-slate-400 mr-2">Épreuve :</span>
+            <button onclick="selectWritingTask(1)" id="wtab-task-1" class="px-4 py-2 rounded-xl font-bold text-xs transition border flex items-center space-x-1.5 bg-emerald-600 text-white border-emerald-600 shadow-sm">
+                <span>Tâche 1 (Message : 60-120m)</span>
+            </button>
+            <button onclick="selectWritingTask(2)" id="wtab-task-2" class="px-4 py-2 rounded-xl font-bold text-xs transition border flex items-center space-x-1.5 bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200">
+                <span>Tâche 2 (Récit : 120-150m)</span>
+            </button>
+            <button onclick="selectWritingTask(3)" id="wtab-task-3" class="px-4 py-2 rounded-xl font-bold text-xs transition border flex items-center space-x-1.5 bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200">
+                <span>Tâche 3 (Opinion : 120-180m)</span>
+            </button>
+        </div>
+
+        <!-- Timer & Auto-Save Indicator -->
+        <div class="flex items-center space-x-4">
+            <div id="autosave-indicator" class="text-xs font-semibold text-slate-400 flex items-center space-x-1">
+                <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-500"></i>
+                <span id="autosave-text">Sauvegarde automatique</span>
+            </div>
+
+            <!-- Exam Timer -->
+            <div class="flex items-center space-x-2 px-4 py-1.5 bg-slate-900 text-white text-sm font-extrabold rounded-xl shadow-sm">
+                <i data-lucide="clock" class="w-4 h-4 text-emerald-400"></i>
+                <span id="writing-timer">60:00</span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Subject & Scenario Card -->
+    <div id="writing-subject-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div class="flex items-center space-x-2">
+                <span class="px-2.5 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800 uppercase tracking-wider" id="wtask-badge">TÂCHE 1</span>
+                <h2 class="text-lg font-bold text-slate-900" id="wtask-title">Rédaction d'un message</h2>
+            </div>
+            <div class="text-xs font-semibold text-slate-500">
+                Consigne de longueur : <span class="font-bold text-slate-800" id="wtask-word-range">60 à 120 mots</span>
+            </div>
+        </div>
+
+        <!-- Subject Text -->
+        <div class="text-sm text-slate-700 leading-relaxed space-y-2" id="wtask-scenario">
+            Vous avez reçu une invitation au mariage de votre ami(e) québécois(e)...
+        </div>
+
+        <!-- Document B container (for Task 3 comparison) -->
+        <div id="document-b-container" class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
+            <div class="font-bold text-slate-900 flex items-center space-x-1.5">
+                <i data-lucide="file-text" class="w-3.5 h-3.5 text-brand-600"></i>
+                <span>Document B (Point de vue contradictoire) :</span>
+            </div>
+            <p id="document-b-text" class="italic text-slate-600"></p>
+        </div>
+    </div>
+
+    <!-- French Accent Shortcut Toolbar -->
+    <div class="bg-slate-100 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 border border-slate-200">
+        <div class="flex items-center space-x-1.5 text-xs font-semibold text-slate-500">
+            <i data-lucide="keyboard" class="w-3.5 h-3.5"></i>
+            <span>Caractères français :</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="insertChar('é')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">é</button>
+            <button onclick="insertChar('è')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">è</button>
+            <button onclick="insertChar('ê')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">ê</button>
+            <button onclick="insertChar('à')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">à</button>
+            <button onclick="insertChar('â')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">â</button>
+            <button onclick="insertChar('ç')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">ç</button>
+            <button onclick="insertChar('î')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">î</button>
+            <button onclick="insertChar('ï')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">ï</button>
+            <button onclick="insertChar('ô')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">ô</button>
+            <button onclick="insertChar('ù')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">ù</button>
+            <button onclick="insertChar('û')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">û</button>
+            <button onclick="insertChar('œ')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">œ</button>
+            <button onclick="insertChar('« ')" class="px-2 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">«</button>
+            <button onclick="insertChar(' »')" class="px-2 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">»</button>
+        </div>
+    </div>
+
+    <!-- Main Editor -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+        <textarea id="essay-editor" rows="14" class="w-full p-4 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 font-sans text-sm sm:text-base leading-relaxed text-slate-800 resize-y" placeholder="Rédigez votre réponse ici en français..."></textarea>
+
+        <!-- Live Word Counter & Submit Action -->
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 border-t border-slate-100">
+            
+            <!-- Dynamic Word Counter Pill -->
+            <div class="flex items-center space-x-3">
+                <div id="word-badge" class="px-4 py-2 rounded-xl text-xs font-extrabold flex items-center space-x-2 bg-amber-50 text-amber-800 border border-amber-200">
+                    <i data-lucide="type" class="w-4 h-4"></i>
+                    <span><span id="current-word-count">0</span> mots rédigés</span>
+                </div>
+                <span id="word-status-text" class="text-xs text-slate-500 font-medium">Minimum requis : 60 mots</span>
+            </div>
+
+            <!-- Submit Button -->
+            <button onclick="submitWriting()" id="btn-submit-writing" class="w-full sm:w-auto px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition flex items-center justify-center space-x-2 text-sm">
+                <i data-lucide="send" class="w-4 h-4"></i>
+                <span>Soumettre pour Évaluation IA</span>
+            </button>
+
+        </div>
+    </div>
+
+</div>
+
+<!-- Writing Script -->
+<script src="/static/js/writing.js"></script>
+{% endblock %}

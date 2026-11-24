@@ -1,0 +1,174 @@
+// Student Dashboard Controller
+let progressChartInstance = null;
+let radarChartInstance = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadDashboardData();
+});
+
+async function loadDashboardData() {
+    try {
+        const res = await fetch('/api/students/2/stats');
+        const data = await res.json();
+        renderDashboard(data);
+    } catch (err) {
+        console.error("Failed to load dashboard:", err);
+    }
+}
+
+function renderDashboard(data) {
+    // User info
+    document.getElementById('dash-student-name').innerText = data.user.name;
+    document.getElementById('dash-current-nclc').innerText = `NCLC ${data.current_nclc}`;
+    document.getElementById('dash-current-cefr').innerText = data.user.current_level || 'B1+';
+    document.getElementById('dash-target-nclc').innerText = `NCLC ${data.target_nclc}+`;
+
+    // 4 Stats
+    document.getElementById('dash-total-tests').innerText = data.total_practices;
+    document.getElementById('dash-speaking-count').innerText = data.speaking_count;
+    document.getElementById('dash-writing-count').innerText = data.writing_count;
+    document.getElementById('dash-avg-score').innerText = `${data.avg_score} / 20`;
+
+    // Frequent mistakes
+    const mContainer = document.getElementById('dash-mistakes-container');
+    if (data.frequent_mistakes && data.frequent_mistakes.length > 0) {
+        mContainer.innerHTML = data.frequent_mistakes.map(m => `
+            <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 space-y-1">
+                <div class="flex items-center justify-between">
+                    <span class="font-bold text-amber-900 line-through">« ${m.original} »</span>
+                    <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">${m.rule || 'Règle'}</span>
+                </div>
+                <div class="font-bold text-emerald-800">👉 Correction : « ${m.correction} »</div>
+                <div class="text-[11px] text-slate-600">${m.explanation}</div>
+            </div>
+        `).join('');
+    } else {
+        mContainer.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 text-slate-500 italic">Aucune faute récurrente enregistrée. Continuez à vous entraîner !</div>`;
+    }
+
+    // Sessions History Table
+    const tbody = document.getElementById('dash-sessions-tbody');
+    document.getElementById('dash-history-count').innerText = `${data.sessions.length} session(s)`;
+
+    if (data.sessions && data.sessions.length > 0) {
+        tbody.innerHTML = data.sessions.map(s => {
+            const isSpeaking = s.module_type === 'speaking';
+            const dateStr = s.created_at ? s.created_at.substring(0, 16).replace('T', ' ') : '-';
+            return `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="py-3 px-4 font-medium text-slate-600">${dateStr}</td>
+                    <td class="py-3 px-4">
+                        <span class="px-2.5 py-0.5 rounded-full font-bold text-[11px] ${isSpeaking ? 'bg-blue-100 text-brand-800' : 'bg-emerald-100 text-emerald-800'}">
+                            ${isSpeaking ? '🎙️ Orale' : '✍️ Écrite'}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 font-bold text-slate-800">Tâche ${s.task_number}</td>
+                    <td class="py-3 px-4 text-slate-600 truncate max-w-xs">${s.topic_title || 'Épreuve TCF'}</td>
+                    <td class="py-3 px-4">
+                        <span class="font-extrabold text-brand-700">NCLC ${s.nclc_score || '-'}</span> 
+                        <span class="text-slate-400">(${s.cefr_level || '-'})</span>
+                    </td>
+                    <td class="py-3 px-4 font-black text-slate-900">${s.score_out_of_20 ? s.score_out_of_20 + ' / 20' : '-'}</td>
+                    <td class="py-3 px-4 text-right">
+                        <a href="/report?session_id=${s.session_id}" class="px-3 py-1 bg-slate-100 hover:bg-brand-50 hover:text-brand-700 text-slate-700 font-bold rounded-lg border border-slate-200 transition text-[11px]">
+                            Voir Rapport
+                        </a>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    } else {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-slate-400">Aucune session enregistrée pour le moment.</td></tr>`;
+    }
+
+    // Render Charts
+    renderProgressChart(data.chart);
+    renderRadarChart(data.radar);
+}
+
+function renderProgressChart(chartData) {
+    const ctx = document.getElementById('progressChart').getContext('2d');
+    if (progressChartInstance) progressChartInstance.destroy();
+
+    const labels = chartData.labels.length > 0 ? chartData.labels : ['Test 1', 'Test 2', 'Test 3'];
+    const scores = chartData.scores.length > 0 ? chartData.scores : [12.0, 13.5, 15.0];
+    const nclcs = chartData.nclc.length > 0 ? chartData.nclc : [5, 6, 7];
+
+    progressChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Score sur 20',
+                    data: scores,
+                    borderColor: '#2563eb',
+                    backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.35,
+                    yAxisID: 'y'
+                },
+                {
+                    label: 'Niveau NCLC',
+                    data: nclcs,
+                    borderColor: '#dc2626',
+                    backgroundColor: 'rgba(220, 38, 38, 0.05)',
+                    borderWidth: 2,
+                    borderDash: [5, 5],
+                    tension: 0.2,
+                    yAxisID: 'y1'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    min: 0,
+                    max: 20,
+                    title: { display: true, text: 'Score / 20' }
+                },
+                y1: {
+                    min: 0,
+                    max: 12,
+                    position: 'right',
+                    grid: { drawOnChartArea: false },
+                    title: { display: true, text: 'Niveau NCLC' }
+                }
+            }
+        }
+    });
+}
+
+function renderRadarChart(radarData) {
+    const ctx = document.getElementById('radarChart').getContext('2d');
+    if (radarChartInstance) radarChartInstance.destroy();
+
+    radarChartInstance = new Chart(ctx, {
+        type: 'radar',
+        data: {
+            labels: Object.keys(radarData),
+            datasets: [{
+                label: 'Moyenne (sur 20)',
+                data: Object.values(radarData),
+                backgroundColor: 'rgba(147, 51, 234, 0.2)',
+                borderColor: '#9333ea',
+                pointBackgroundColor: '#9333ea',
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                r: {
+                    min: 0,
+                    max: 20,
+                    ticks: { stepSize: 5 }
+                }
+            }
+        }
+    });
+}

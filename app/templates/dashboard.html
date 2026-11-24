@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Tableau de Bord Étudiant - Bonjour avec Gagan{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+
+    <!-- Student Welcome Banner -->
+    <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div class="flex items-center space-x-4">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-brand-600 to-canadian-600 text-white font-extrabold text-2xl flex items-center justify-center shadow-md">
+                HS
+            </div>
+            <div>
+                <div class="flex items-center space-x-2">
+                    <h1 class="text-2xl font-bold text-slate-900" id="dash-student-name">Hitesh Sharma</h1>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-brand-800">Candidat TCF Canada</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">
+                    Objectif : Immigration Canada (Entrée Express) • Préparation suivie avec <span class="font-bold text-slate-700">Bonjour avec Gagan</span>
+                </p>
+            </div>
+        </div>
+
+        <!-- Target NCLC vs Current Level Badges -->
+        <div class="flex items-center space-x-4">
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-center">
+                <div class="text-[10px] font-bold uppercase text-slate-400">Niveau Actuel Estimé</div>
+                <div class="text-2xl font-black text-brand-700 mt-0.5" id="dash-current-nclc">NCLC 6</div>
+                <div class="text-[11px] text-slate-500 font-semibold" id="dash-current-cefr">Intermédiaire (B1+)</div>
+            </div>
+
+            <div class="bg-red-50 border border-red-200 rounded-2xl p-4 text-center">
+                <div class="text-[10px] font-bold uppercase text-canadian-600">Objectif Visé</div>
+                <div class="text-2xl font-black text-canadian-600 mt-0.5" id="dash-target-nclc">NCLC 7+</div>
+                <div class="text-[11px] text-red-600 font-semibold">B2 Autonome</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4 Stats Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center space-x-4">
+            <div class="w-12 h-12 rounded-xl bg-blue-50 text-brand-600 flex items-center justify-center">
+                <i data-lucide="activity" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <div class="text-2xl font-black text-slate-900" id="dash-total-tests">0</div>
+                <div class="text-xs font-semibold text-slate-500">Total Séances Réalisées</div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center space-x-4">
+            <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                <i data-lucide="mic" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <div class="text-2xl font-black text-slate-900" id="dash-speaking-count">0</div>
+                <div class="text-xs font-semibold text-slate-500">Épreuves Orales</div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center space-x-4">
+            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <i data-lucide="pen-tool" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <div class="text-2xl font-black text-slate-900" id="dash-writing-count">0</div>
+                <div class="text-xs font-semibold text-slate-500">Épreuves Écrites</div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center space-x-4">
+            <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                <i data-lucide="star" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <div class="text-2xl font-black text-slate-900" id="dash-avg-score">0.0 / 20</div>
+                <div class="text-xs font-semibold text-slate-500">Moyenne Globale</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row: Progress Over Time (Line) + Skills Radar -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Progress Line Chart (7 cols) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <i data-lucide="trending-up" class="w-5 h-5 text-brand-600"></i>
+                    <h3 class="font-bold text-slate-900">Évolution du Score & du NCLC</h3>
+                </div>
+                <span class="text-xs font-semibold text-slate-400">Dernières sessions</span>
+            </div>
+            <div class="h-64">
+                <canvas id="progressChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Skills Radar Chart (5 cols) -->
+        <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <i data-lucide="radar" class="w-5 h-5 text-purple-600"></i>
+                    <h3 class="font-bold text-slate-900">Profil de Compétences TCF</h3>
+                </div>
+                <span class="text-xs font-semibold text-slate-400">Sur 20 points</span>
+            </div>
+            <div class="h-64 flex items-center justify-center">
+                <canvas id="radarChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Frequent Mistakes Archive & Teacher Recommendations -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        
+        <!-- Frequent Mistakes Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+            <div class="flex items-center space-x-2 text-slate-900 font-bold">
+                <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-500"></i>
+                <h3>Erreurs Fréquemment Répétées</h3>
+            </div>
+            <div id="dash-mistakes-container" class="space-y-2.5 text-xs">
+                <div class="text-slate-400 italic">Chargement des erreurs fréquentes...</div>
+            </div>
+        </div>
+
+        <!-- Teacher Recommendations Card -->
+        <div class="bg-gradient-to-tr from-brand-50 to-blue-50/60 rounded-2xl border border-brand-100 p-6 space-y-4">
+            <div class="flex items-center space-x-2 text-brand-900 font-bold">
+                <i data-lucide="check-circle-2" class="w-5 h-5 text-brand-600"></i>
+                <h3>Recommandations de l'Enseignant (Prof. Gagan)</h3>
+            </div>
+            <div class="space-y-3 text-xs text-slate-700 leading-relaxed">
+                <div class="p-3 bg-white rounded-xl border border-brand-200/50 space-y-1">
+                    <div class="font-bold text-brand-800">1. Pratiquez les liaisons orales et l'accent québécois</div>
+                    <p class="text-slate-600">Pour la Tâche 1, assurez-vous de lier les voyelles (ex: "un_ami") et de maintenir un débit stable sans hésiter au début des phrases.</p>
+                </div>
+                <div class="p-3 bg-white rounded-xl border border-brand-200/50 space-y-1">
+                    <div class="font-bold text-brand-800">2. Variez vos connecteurs dans la Tâche 3 écrite</div>
+                    <p class="text-slate-600">Ne commencez pas toutes vos phrases par "Et" ou "Mais". Utilisez plutôt "En revanche", "Par ailleurs", et "À mon sens" pour atteindre le NCLC 7.</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Practice History Table -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden space-y-4 p-6">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+            <div class="flex items-center space-x-2">
+                <i data-lucide="history" class="w-5 h-5 text-brand-600"></i>
+                <h3 class="font-bold text-slate-900">Historique des Sessions & Enregistrements</h3>
+            </div>
+            <span class="text-xs text-slate-400" id="dash-history-count">0 sessions</span>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead>
+                    <tr class="text-slate-400 uppercase tracking-wider border-b border-slate-100">
+                        <th class="py-3 px-4 font-bold">Date</th>
+                        <th class="py-3 px-4 font-bold">Module</th>
+                        <th class="py-3 px-4 font-bold">Tâche</th>
+                        <th class="py-3 px-4 font-bold">Thématique</th>
+                        <th class="py-3 px-4 font-bold">NCLC / CEFR</th>
+                        <th class="py-3 px-4 font-bold">Score /20</th>
+                        <th class="py-3 px-4 font-bold text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="dash-sessions-tbody" class="divide-y divide-slate-100 text-slate-700">
+                    <tr>
+                        <td colspan="7" class="py-4 text-center text-slate-400 italic">Chargement de l'historique...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- Dashboard Controller -->
+<script src="/static/js/dashboard.js"></script>
+{% endblock %}

@@ -1,0 +1,107 @@
+import json
+import base64
+import uuid
+from fastapi import APIRouter, HTTPException
+from app.database import get_db
+from app.models import SpeakingTurnRequest, SpeakingFinishRequest
+from app.ai_service import generate_examiner_reply
+from app.evaluation_engine import evaluate_speaking_transcript
+from app.config import UPLOADS_DIR
+
+router = APIRouter(prefix="/api/speaking", tags=["speaking"])
+
+@router.post("/turn")
+def speaking_turn(req: SpeakingTurnRequest):
+    """Processes a conversational turn or a 15-second silence prompt."""
+    result = generate_examiner_reply(
+        topic_id=req.topic_id,
+        task_number=req.task_number,
+        conversation_history=req.conversation_history,
+        student_latest_text=req.student_latest_text,
+        is_silence_prompt=req.is_silence_prompt
+    )
+    return result
+
+@router.post("/finish")
+def finish_speaking_session(req: SpeakingFinishRequest):
+    """Saves session, evaluates candidate transcript, and returns official TCF Canada scores."""
+    conn = get_db()
+    cursor = conn.cursor()
+
+    # Save audio file if provided in base64
+    audio_filename = None
+    if req.audio_base64:
+        try:
+            audio_bytes = base64.b64decode(req.audio_base64.split(",")[-1])
+            audio_filename = f"speaking_{uuid.uuid4().hex[:8]}.webm"
+            audio_path = UPLOADS_DIR / audio_filename
+            with open(audio_path, "wb") as f:
+                f.write(audio_bytes)
+        except Exception as e:
+            print(f"Error saving audio recording: {e}")
+
+    # Insert into sessions
+    cursor.execute("""
+    INSERT INTO sessions (user_id, mode, module_type, task_number, topic_id, duration_seconds, audio_url, transcript_json, status)
+    VALUES (?, ?, 'speaking', ?, ?, ?, ?, ?, 'completed')
+    """, (
+        req.user_id, req.mode, req.task_number, req.topic_id, req.duration_seconds,
+        f"/uploads/{audio_filename}" if audio_filename else None,
+        json.dumps(req.transcript, ensure_ascii=False)
+    ))
+    session_id = cursor.lastrowid
+
+    # Run TCF Canada Evaluation Engine
+    eval_result = evaluate_speaking_transcript(req.transcript, req.task_number, req.duration_seconds)
+
+    # Insert into evaluations table
+    cursor.execute("""
+    INSERT INTO evaluations (
+        session_id, cefr_level, nclc_score, score_out_of_20,
+        pronunciation_score, grammar_score, vocabulary_score, fluency_score,
+        feedback_summary, detailed_mistakes_json, improved_version
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (
+        session_id,
+        eval_result["cefr_level"],
+        eval_result["nclc_score"],
+        eval_result["score_out_of_20"],
+        eval_result["pronunciation_score"],
+        eval_result["grammar_score"],
+        eval_result["vocabulary_score"],
+        eval_result["fluency_score"],
+        eval_result["feedback_summary"],
+        json.dumps(eval_result["detailed_mistakes"], ensure_ascii=False),
+        eval_result["improved_version"]
+    ))
+    eval_id = cursor.lastrowid
+    conn.commit()
+    conn.close()
+
+    eval_result["session_id"] = session_id
+    eval_result["evaluation_id"] = eval_id
+    eval_result["audio_url"] = f"/uploads/{audio_filename}" if audio_filename else None
+    return eval_result
+
+@router.get("/session/{session_id}")
+def get_session_evaluation(session_id: int):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+    SELECT s.*, e.*, t.title as topic_title, t.scenario as topic_scenario, u.name as student_name
+    FROM sessions s
+    JOIN evaluations e ON s.id = e.session_id
+    JOIN topics t ON s.topic_id = t.id
+    JOIN users u ON s.user_id = u.id
+    WHERE s.id = ?
+    """, (session_id,))
+    row = cursor.fetchone()
+    conn.close()
+    if not row:
+        raise HTTPException(status_code=404, detail="Session evaluation not found")
+    
+    data = dict(row)
+    data["transcript"] = json.loads(data["transcript_json"]) if data.get("transcript_json") else []
+    data["detailed_mistakes"] = json.loads(data["detailed_mistakes_json"]) if data.get("detailed_mistakes_json") else []
+    return data
