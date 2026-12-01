@@ -105,10 +105,17 @@ def init_db():
         improved_version TEXT,
         teacher_notes TEXT,
         is_manually_adjusted INTEGER DEFAULT 0,
+        report_json TEXT,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (session_id) REFERENCES sessions (id) ON DELETE CASCADE
     )
     """)
+
+    # Safe migration for existing databases
+    try:
+        cursor.execute("ALTER TABLE evaluations ADD COLUMN report_json TEXT")
+    except sqlite3.OperationalError:
+        pass
 
     conn.commit()
 
@@ -125,7 +132,10 @@ def seed_initial_data(conn):
         cursor.execute("INSERT INTO settings (key, value) VALUES (?, ?)", ("examiner_prompt", DEFAULT_EXAMINER_PROMPT))
         cursor.execute("INSERT INTO settings (key, value) VALUES (?, ?)", ("openai_api_key", ""))
         cursor.execute("INSERT INTO settings (key, value) VALUES (?, ?)", ("azure_speech_key", ""))
-        cursor.execute("INSERT INTO settings (key, value) VALUES (?, ?)", ("silence_seconds", "15"))
+        cursor.execute("INSERT INTO settings (key, value) VALUES (?, ?)", ("silence_seconds", "25"))
+    else:
+        cursor.execute("UPDATE settings SET value = '25' WHERE key = 'silence_seconds' AND value = '15'")
+        cursor.execute("UPDATE settings SET value = ? WHERE key = 'examiner_prompt'", (DEFAULT_EXAMINER_PROMPT,))
 
     # 2. Default users
     cursor.execute("SELECT COUNT(*) FROM users")

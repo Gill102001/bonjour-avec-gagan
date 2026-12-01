@@ -1,151 +1,158 @@
 {% extends "base.html" %}
 
-{% block title %}Rapport d'Évaluation TCF Canada - Bonjour avec Gagan{% endblock %}
+{% block title %}Evaluation Report - Bonjour avec Gagan | TCF Canada{% endblock %}
 
 {% block content %}
-<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
 
-    <!-- Back & Header -->
+    <!-- Back & Session ID -->
     <div class="flex items-center justify-between">
         <a href="/dashboard" class="inline-flex items-center space-x-1.5 text-xs font-bold text-slate-500 hover:text-brand-600 transition">
             <i data-lucide="arrow-left" class="w-4 h-4"></i>
-            <span>Retour au tableau de bord</span>
+            <span>Retour au tableau de bord / Back to Dashboard</span>
         </a>
         <span class="text-xs bg-slate-200 text-slate-700 px-3 py-1 rounded-full font-bold">
-            Session ID : #<span id="session-id-display">{{ session_id }}</span>
+            Session #<span id="session-id-display">{{ session_id }}</span>
         </span>
     </div>
 
-    <!-- Main Score Hero Card -->
-    <div class="bg-gradient-to-tr from-slate-900 via-brand-950 to-slate-900 rounded-3xl p-8 sm:p-10 text-white shadow-xl border border-slate-800">
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
-            
-            <div class="md:col-span-7 space-y-4">
-                <div class="inline-flex items-center space-x-2 bg-white/10 px-3 py-1 rounded-full text-xs font-semibold text-canadian-400 border border-white/10">
-                    <i data-lucide="award" class="w-3.5 h-3.5"></i>
-                    <span id="report-module-label">Expression Orale • Tâche 1</span>
-                </div>
-                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight" id="report-topic-title">
-                    Évaluation Officielle TCF Canada
-                </h1>
-                <p class="text-slate-300 text-sm font-light leading-relaxed" id="report-summary">
-                    Analyse complète effectuée selon les barèmes de France Éducation International et du Ministère de l'Immigration du Canada (NCLC).
-                </p>
-                <div class="text-[11px] text-slate-400 italic">
-                    * Estimation d'entraînement basée sur l'intelligence artificielle pour votre préparation aux examens réels.
-                </div>
+    <!-- 1. Top Header Card (Aims-style clean white card with score badge) -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+        <div class="space-y-1.5">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-brand-600" id="report-module-label">
+                EXPRESSION ORALE · PRACTICE
             </div>
-
-            <!-- Score Circular Highlights -->
-            <div class="md:col-span-5 grid grid-cols-2 gap-4">
-                <div class="bg-white/10 backdrop-blur-md rounded-2xl p-4 text-center border border-white/10">
-                    <div class="text-xs uppercase text-slate-400 font-bold">Niveau NCLC</div>
-                    <div class="text-4xl font-black text-white mt-1" id="report-nclc">NCLC 7</div>
-                    <div class="text-xs text-emerald-400 font-semibold mt-0.5" id="report-cefr">Niveau B2</div>
-                </div>
-
-                <div class="bg-white/10 backdrop-blur-md rounded-2xl p-4 text-center border border-white/10">
-                    <div class="text-xs uppercase text-slate-400 font-bold">Score Global</div>
-                    <div class="text-4xl font-black text-canadian-400 mt-1" id="report-score">14.5</div>
-                    <div class="text-xs text-slate-300 font-semibold mt-0.5">sur 20 points</div>
-                </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight" id="report-topic-title">
+                Évaluation TCF Canada
+            </h1>
+            <div class="text-xs text-slate-500" id="report-date">
+                Bonjour avec Gagan • Practice Estimate
             </div>
-
         </div>
-    </div>
 
-    <!-- Skill Breakdown Progress Bars -->
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-6">
-        <h3 class="text-lg font-bold text-slate-900 flex items-center space-x-2">
-            <i data-lucide="bar-chart-2" class="w-5 h-5 text-brand-600"></i>
-            <span>Détail des Critères d'Évaluation</span>
-        </h3>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6" id="criteria-grid">
-            <!-- Dynamically populated or default elements -->
-            <div class="space-y-1.5">
-                <div class="flex justify-between text-xs font-bold text-slate-700">
-                    <span>Prononciation & Débit audio</span>
-                    <span id="score-pronun">14.0 / 20</span>
-                </div>
-                <div class="w-full bg-slate-100 rounded-full h-2.5">
-                    <div id="bar-pronun" class="bg-brand-600 h-2.5 rounded-full" style="width: 70%"></div>
-                </div>
+        <div class="bg-red-50/70 border border-red-200 rounded-2xl px-6 py-4 text-center shrink-0 min-w-[145px]">
+            <div class="text-3xl font-black text-slate-900">
+                <span id="report-score">--</span> <span class="text-base font-bold text-slate-500">/ 20</span>
             </div>
-
-            <div class="space-y-1.5">
-                <div class="flex justify-between text-xs font-bold text-slate-700">
-                    <span>Correction grammaticale</span>
-                    <span id="score-grammar">13.5 / 20</span>
-                </div>
-                <div class="w-full bg-slate-100 rounded-full h-2.5">
-                    <div id="bar-grammar" class="bg-emerald-600 h-2.5 rounded-full" style="width: 67%"></div>
-                </div>
-            </div>
-
-            <div class="space-y-1.5">
-                <div class="flex justify-between text-xs font-bold text-slate-700">
-                    <span>Richesse du vocabulaire</span>
-                    <span id="score-vocab">14.5 / 20</span>
-                </div>
-                <div class="w-full bg-slate-100 rounded-full h-2.5">
-                    <div id="bar-vocab" class="bg-purple-600 h-2.5 rounded-full" style="width: 72%"></div>
-                </div>
-            </div>
-
-            <div class="space-y-1.5">
-                <div class="flex justify-between text-xs font-bold text-slate-700">
-                    <span>Aisance & Cohérence logique</span>
-                    <span id="score-fluency">15.0 / 20</span>
-                </div>
-                <div class="w-full bg-slate-100 rounded-full h-2.5">
-                    <div id="bar-fluency" class="bg-amber-500 h-2.5 rounded-full" style="width: 75%"></div>
-                </div>
+            <div class="text-xs font-extrabold text-brand-800 mt-1" id="report-level-pill">
+                -- · NCLC --
             </div>
         </div>
     </div>
 
-    <!-- Mistakes & Corrections Section -->
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-6">
+    <!-- 2. Question / Scénario Card -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-2">
+        <h3 class="text-sm font-bold text-slate-900">Question / Scénario</h3>
+        <p class="text-sm text-slate-600 leading-relaxed" id="report-scenario">Chargement...</p>
+    </div>
+
+    <!-- 3. Performance Overview Pills -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-3">
+        <h3 class="text-sm font-bold text-slate-900">Performance overview</h3>
+        <div class="flex flex-wrap gap-2.5" id="overview-pills">
+            <!-- Dynamically filled -->
+        </div>
+    </div>
+
+    <!-- 4. Criterion Breakdown (/5 Bars) -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+        <h3 class="text-sm font-bold text-slate-900">Criterion breakdown</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="criterion-grid">
+            <!-- Dynamically filled -->
+        </div>
+    </div>
+
+    <!-- 5. Conversation & Corrections (Turn-by-Turn Side-by-Side) -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 class="text-base font-bold text-slate-900">Conversation &amp; corrections</h3>
+            <span class="text-xs text-slate-400">Erreur / Error (rouge) &amp; Correction (vert)</span>
+        </div>
+
+        <!-- Audio Player (if speaking recording exists) -->
+        <div id="audio-replay-card" class="hidden bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2">
+            <div class="text-xs font-bold text-slate-700 flex items-center space-x-2">
+                <i data-lucide="headphones" class="w-4 h-4 text-brand-600"></i>
+                <span>Audio Recording</span>
+            </div>
+            <audio id="session-audio-player" controls class="w-full h-9"></audio>
+        </div>
+
+        <div id="turns-container" class="space-y-8">
+            <div class="text-xs text-slate-400 italic">Chargement des échanges...</div>
+        </div>
+    </div>
+
+    <!-- 6. Your Full Transcript -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
         <div class="flex items-center justify-between">
-            <h3 class="text-lg font-bold text-slate-900 flex items-center space-x-2">
-                <i data-lucide="check-check" class="w-5 h-5 text-emerald-600"></i>
-                <span>Corrections & Erreurs Répérées</span>
-            </h3>
-            <span class="text-xs font-bold text-slate-500" id="mistakes-count-badge">0 erreur</span>
+            <h3 class="text-sm font-bold text-slate-900">Your full transcript</h3>
+            <button onclick="copyFullTranscript()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center space-x-1.5">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span id="copy-btn-text">Copy</span>
+            </button>
         </div>
+        <div id="full-transcript-box" class="bg-slate-50 rounded-xl p-4 border border-slate-200 text-xs text-slate-700 space-y-2 leading-relaxed whitespace-pre-line">
+            Chargement...
+        </div>
+    </div>
 
-        <div id="mistakes-list" class="space-y-3">
-            <div class="p-4 rounded-xl bg-slate-50 text-slate-500 text-sm italic">
-                Chargement des erreurs repérées...
+    <!-- 7. Expandable Full Evaluation Report (French first, then English + 3-column table) -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <button onclick="toggleFullReport()" class="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50 transition">
+            <span class="font-bold text-sm text-slate-900 flex items-center space-x-2">
+                <span id="full-report-arrow">▶</span>
+                <span>Full evaluation report (Français &amp; English • Tableau complet)</span>
+            </span>
+            <span class="text-xs text-slate-400">Cliquez pour afficher / masquer</span>
+        </button>
+
+        <div id="full-report-body" class="hidden px-6 pb-6 pt-2 space-y-6 border-t border-slate-100 text-xs">
+            
+            <!-- French First, then English Summary -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="p-4 rounded-xl bg-blue-50/60 border border-blue-100 space-y-1.5">
+                    <div class="font-bold text-brand-900 uppercase text-[11px]">🇫🇷 Évaluation &amp; Conseils (Français)</div>
+                    <p id="full-fr-summary" class="text-slate-700 leading-relaxed"></p>
+                    <div class="pt-1 font-semibold text-brand-800" id="full-fr-exercise"></div>
+                </div>
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                    <div class="font-bold text-slate-900 uppercase text-[11px]">🇬🇧 English Summary &amp; Next Exercise</div>
+                    <p id="full-en-summary" class="text-slate-700 leading-relaxed"></p>
+                    <div class="pt-1 font-semibold text-slate-800" id="full-en-exercise"></div>
+                </div>
             </div>
-        </div>
-    </div>
 
-    <!-- Improved Model Answer -->
-    <div class="bg-gradient-to-tr from-blue-50 to-indigo-50/50 rounded-2xl border border-blue-100 p-6 sm:p-8 space-y-3">
-        <div class="flex items-center space-x-2 text-brand-900 font-bold text-base">
-            <i data-lucide="sparkles" class="w-5 h-5 text-brand-600"></i>
-            <span>Proposition d'amélioration (Niveau NCLC 8+)</span>
-        </div>
-        <div class="p-4 rounded-xl bg-white border border-blue-200/60 text-slate-700 text-sm leading-relaxed" id="report-improved-version">
-            Chargement du modèle...
-        </div>
-    </div>
+            <!-- Task Rule Check / Counts -->
+            <div id="rule-check-container" class="space-y-2">
+                <h4 class="font-bold text-slate-900 uppercase text-[11px]">Task Rule Check &amp; Counts</h4>
+                <div id="rule-check-list" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-slate-700"></div>
+            </div>
 
-    <!-- Audio Player (If speaking) -->
-    <div id="audio-replay-card" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-3">
-        <h4 class="font-bold text-sm text-slate-900 flex items-center space-x-2">
-            <i data-lucide="headphones" class="w-4 h-4 text-brand-600"></i>
-            <span>Réécoute de votre enregistrement audio</span>
-        </h4>
-        <audio id="session-audio-player" controls class="w-full"></audio>
+            <!-- 3-Column Full Conversation & Suggested Changes Table -->
+            <div id="conv-table-container" class="hidden space-y-2">
+                <h4 class="font-bold text-slate-900 uppercase text-[11px]">Full conversation and suggested changes</h4>
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[10px]">
+                            <tr>
+                                <th class="py-2.5 px-3 w-28">Speaker</th>
+                                <th class="py-2.5 px-3">Original words</th>
+                                <th class="py-2.5 px-3">Suggested change and reason, if needed</th>
+                            </tr>
+                        </thead>
+                        <tbody id="conv-table-tbody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
     </div>
 
     <!-- Action Buttons -->
-    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4">
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
         <a href="/speaking" class="w-full sm:w-auto px-6 py-3 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-50 transition text-center text-sm">
-            Pratiquer une autre épreuve
+            Pratiquer une autre épreuve / Practice Again
         </a>
         <a href="/dashboard" class="w-full sm:w-auto px-8 py-3 rounded-xl bg-brand-600 text-white font-bold hover:bg-brand-700 shadow-md transition text-center text-sm">
             Aller au Tableau de Bord &rarr;
@@ -155,8 +162,9 @@
 </div>
 
 <script>
-    // Fetch session report details via API
     const sessionId = "{{ session_id }}";
+    let fullTranscriptPlain = "";
+
     if (sessionId) {
         fetch(`/api/speaking/session/${sessionId}`)
             .then(res => res.json())
@@ -164,59 +172,180 @@
             .catch(err => console.error("Error loading report:", err));
     }
 
+    function speakSnippet(text) {
+        if (!window.speechSynthesis) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'fr-CA';
+        u.rate = 0.92;
+        window.speechSynthesis.speak(u);
+    }
+
+    function toggleFullReport() {
+        const body = document.getElementById('full-report-body');
+        const arrow = document.getElementById('full-report-arrow');
+        const isHidden = body.classList.contains('hidden');
+        body.classList.toggle('hidden');
+        arrow.innerText = isHidden ? '▼' : '▶';
+    }
+
+    function copyFullTranscript() {
+        navigator.clipboard.writeText(fullTranscriptPlain);
+        document.getElementById('copy-btn-text').innerText = 'Copied!';
+        setTimeout(() => document.getElementById('copy-btn-text').innerText = 'Copy', 2000);
+    }
+
     function renderReport(data) {
-        document.getElementById('report-nclc').innerText = `NCLC ${data.nclc_score}`;
-        document.getElementById('report-cefr').innerText = `Niveau ${data.cefr_level}`;
-        document.getElementById('report-score').innerText = data.score_out_of_20;
-        document.getElementById('report-topic-title').innerText = data.topic_title || "Évaluation TCF Canada";
-        document.getElementById('report-summary').innerText = data.feedback_summary || "Analyse terminée avec succès.";
+        const report = data.report || {};
+        const modLabel = data.module_type === 'writing' ? 'EXPRESSION ÉCRITE' : 'EXPRESSION ORALE';
+        const modeLabel = data.mode === 'mock_exam' ? 'MOCK TEST' : 'PRACTICE';
+        document.getElementById('report-module-label').innerText = `${modLabel} · ${modeLabel} · TÂCHE ${data.task_number}`;
+        document.getElementById('report-topic-title').innerText = data.topic_title || `Tâche ${data.task_number}`;
+        document.getElementById('report-date').innerText = `${data.created_at || ''} • Bonjour avec Gagan (Practice Estimate)`;
+        document.getElementById('report-scenario').innerText = data.topic_scenario || data.topic_title || '';
 
-        if (data.score_pronun) {
-            document.getElementById('score-pronun').innerText = `${data.pronunciation_score} / 20`;
-            document.getElementById('bar-pronun').style.width = `${(data.pronunciation_score / 20) * 100}%`;
-        }
-        if (data.grammar_score) {
-            document.getElementById('score-grammar').innerText = `${data.grammar_score} / 20`;
-            document.getElementById('bar-grammar').style.width = `${(data.grammar_score / 20) * 100}%`;
-        }
-        if (data.vocabulary_score) {
-            document.getElementById('score-vocab').innerText = `${data.vocabulary_score} / 20`;
-            document.getElementById('bar-vocab').style.width = `${(data.vocabulary_score / 20) * 100}%`;
-        }
-        if (data.fluency_score) {
-            document.getElementById('score-fluency').innerText = `${data.fluency_score} / 20`;
-            document.getElementById('bar-fluency').style.width = `${(data.fluency_score / 20) * 100}%`;
+        if (report.insufficient_evidence) {
+            document.getElementById('report-score').innerText = '—';
+            document.getElementById('report-level-pill').innerText = 'Éléments insuffisants';
+        } else {
+            document.getElementById('report-score').innerText = data.score_out_of_20;
+            document.getElementById('report-level-pill').innerText = `${data.cefr_level} · NCLC ${data.nclc_score}`;
         }
 
-        // Mistakes list
-        const mContainer = document.getElementById('mistakes-list');
-        const mBadge = document.getElementById('mistakes-count-badge');
-        if (data.detailed_mistakes && data.detailed_mistakes.length > 0) {
-            mBadge.innerText = `${data.detailed_mistakes.length} faute(s)`;
-            mContainer.innerHTML = data.detailed_mistakes.map(m => `
-                <div class="p-4 rounded-xl bg-red-50/50 border border-red-100 space-y-1">
-                    <div class="flex items-center space-x-2 text-xs">
-                        <span class="px-2 py-0.5 rounded bg-red-100 text-red-800 font-bold uppercase">${m.rule || 'Règle'}</span>
+        // Performance overview pills
+        const overview = report.performance_overview || {
+            "Fluency": "adequate",
+            "Coherence": "adequate",
+            "Grammar control": "moderate",
+            "Vocabulary range": "adequate"
+        };
+        document.getElementById('overview-pills').innerHTML = Object.entries(overview).map(([k, v]) => {
+            const cls = (v === 'fluid' || v === 'strong' || v === 'high' || v === 'rich')
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                : (v === 'hesitant' || v === 'moderate' || v === 'adequate')
+                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                : 'bg-red-50 text-red-800 border-red-200';
+            return `<span class="px-3 py-1 rounded-full text-xs font-bold border ${cls}">${k}: ${v}</span>`;
+        }).join('');
+
+        // Criterion breakdown (/5 bars)
+        const criteria = report.criteria || [
+            { name: "Pronunciation", score: ((data.pronunciation_score || 14) / 4).toFixed(1), max: 5 },
+            { name: "Linguistic Mastery", score: ((data.grammar_score || 13.5) / 4).toFixed(1), max: 5 },
+            { name: "Vocabulary", score: ((data.vocabulary_score || 14) / 4).toFixed(1), max: 5 },
+            { name: "Fluency", score: ((data.fluency_score || 14) / 4).toFixed(1), max: 5 }
+        ];
+        document.getElementById('criterion-grid').innerHTML = criteria.map(c => {
+            const pct = Math.min(100, (c.score / c.max) * 100);
+            const barColor = pct >= 75 ? 'bg-emerald-500' : (pct >= 55 ? 'bg-amber-500' : 'bg-red-500');
+            const textColor = pct >= 75 ? 'text-emerald-700' : (pct >= 55 ? 'text-amber-700' : 'text-red-700');
+            return `
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between text-xs font-bold">
+                        <span class="text-slate-800">${c.name}</span>
+                        <span class="${textColor}">${c.score} / ${c.max}</span>
                     </div>
-                    <div class="text-sm font-semibold text-red-900 line-through">« ${m.original} »</div>
-                    <div class="text-sm font-bold text-emerald-800">👉 Correction : « ${m.correction} »</div>
-                    <div class="text-xs text-slate-600 mt-1">${m.explanation}</div>
+                    <div class="w-full bg-slate-200 rounded-full h-2">
+                        <div class="${barColor} h-2 rounded-full" style="width: ${pct}%"></div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        // Audio player
+        if (data.audio_url) {
+            document.getElementById('session-audio-player').src = data.audio_url;
+            document.getElementById('audio-replay-card').classList.remove('hidden');
+        }
+
+        // Turn-by-turn cards
+        const turns = report.turns || [];
+        const turnsEl = document.getElementById('turns-container');
+        if (turns.length > 0) {
+            turnsEl.innerHTML = turns.map(t => `
+                <div class="border border-slate-200 rounded-2xl p-5 space-y-4 bg-slate-50/40">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-black text-slate-800 uppercase">TURN ${t.turn_number}</span>
+                        <span class="px-2 py-0.5 rounded bg-red-100 text-red-800 text-[11px] font-bold">Grammaire: ${t.grammar_errors || 0}</span>
+                        <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[11px] font-bold">Vocabulaire: ${t.vocab_errors || 0}</span>
+                        ${t.pronunciation_pct ? `<span class="px-2 py-0.5 rounded bg-blue-100 text-brand-800 text-[11px] font-bold">Prononciation: ${t.pronunciation_pct}/100</span>` : ''}
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-700">
+                        <div class="text-[10px] font-bold uppercase text-slate-500 mb-0.5">EXAMINER / CONSIGNE</div>
+                        <div>${t.examiner_prompt}</div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-4 rounded-xl bg-red-50/70 border border-red-200 space-y-1.5">
+                            <div class="text-[10px] font-extrabold uppercase text-red-700">YOUR ANSWER · Erreur / Error</div>
+                            <div class="text-xs text-slate-800 leading-relaxed">${t.highlighted_original_html || t.original_text}</div>
+                        </div>
+                        <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-1.5">
+                            <div class="text-[10px] font-extrabold uppercase text-emerald-700">CORRECTED VERSION · Correction</div>
+                            <div class="text-xs text-slate-800 leading-relaxed">${t.highlighted_corrected_html || t.corrected_text}</div>
+                        </div>
+                    </div>
+
+                    ${t.errors && t.errors.length > 0 ? `
+                        <div class="space-y-2 pt-1">
+                            <div class="text-[11px] font-extrabold uppercase text-slate-500">${t.errors.length} ERROR(S) IN THIS ANSWER</div>
+                            ${t.errors.map(err => `
+                                <div class="p-3.5 rounded-xl bg-white border border-slate-200 flex items-start justify-between gap-3">
+                                    <div class="space-y-1 text-xs">
+                                        <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px] uppercase">${err.category || 'grammaire'}</span>
+                                        <div class="text-red-700 font-semibold">✕ Erreur / Error : « ${err.original} »</div>
+                                        <div class="text-emerald-700 font-bold">✓ Correction : « ${err.correction} »</div>
+                                        <div class="text-slate-600 text-[11px]">💡 ${err.explanation}</div>
+                                    </div>
+                                    <button onclick="speakSnippet('${(err.correction || '').replace(/'/g, "\\'")}')" title="Écouter la correction" class="p-2 rounded-full border border-slate-200 hover:bg-blue-50 text-brand-700 shrink-0">
+                                        🔊
+                                    </button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : `<div class="text-xs text-emerald-700 font-semibold">✅ Aucune erreur majeure détectée dans ce tour.</div>`}
                 </div>
             `).join('');
         } else {
-            mBadge.innerText = `0 faute repérée`;
-            mContainer.innerHTML = `<div class="p-4 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-semibold">✅ Aucune erreur majeure repérée dans cette production. Bravo !</div>`;
+            turnsEl.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 text-xs text-slate-600">${data.feedback_summary || 'Aucune transcription détaillée disponible.'}</div>`;
         }
 
-        if (data.improved_version) {
-            document.getElementById('report-improved-version').innerText = data.improved_version;
+        // Full transcript box
+        if (data.transcript && data.transcript.length > 0) {
+            fullTranscriptPlain = data.transcript.map(x => `${x.speaker === 'ai' ? 'EXAMINATEUR' : 'CANDIDAT'} : ${x.text}`).join('\n\n');
+            document.getElementById('full-transcript-box').innerText = fullTranscriptPlain;
+        } else if (data.text_submission) {
+            fullTranscriptPlain = data.text_submission;
+            document.getElementById('full-transcript-box').innerText = fullTranscriptPlain;
+        } else {
+            document.getElementById('full-transcript-box').innerText = 'Session enregistrée.';
         }
 
-        if (data.audio_url) {
-            const audioCard = document.getElementById('audio-replay-card');
-            const player = document.getElementById('session-audio-player');
-            player.src = data.audio_url;
-            audioCard.classList.remove('hidden');
+        // Full evaluation report section (French first, then English)
+        document.getElementById('full-fr-summary').innerText = report.french_summary || data.feedback_summary || '';
+        document.getElementById('full-en-summary').innerText = report.english_summary || '';
+        document.getElementById('full-fr-exercise').innerText = report.next_exercise_fr ? `Exercice recommandé : ${report.next_exercise_fr}` : '';
+        document.getElementById('full-en-exercise').innerText = report.next_exercise_en ? `Recommended exercise: ${report.next_exercise_en}` : '';
+
+        // Rule check or counts
+        const ruleListEl = document.getElementById('rule-check-list');
+        if (report.task_rule_check) {
+            ruleListEl.innerHTML = report.task_rule_check.map(r => `<div>• ${r}</div>`).join('');
+        } else if (report.counts) {
+            ruleListEl.innerHTML = Object.entries(report.counts).map(([k, v]) => `<div>• <strong>${k}:</strong> ${v}</div>`).join('');
+        }
+
+        // 3-column conversation table
+        if (report.conversation_table && report.conversation_table.length > 0) {
+            document.getElementById('conv-table-container').classList.remove('hidden');
+            document.getElementById('conv-table-tbody').innerHTML = report.conversation_table.map(row => `
+                <tr>
+                    <td class="py-2.5 px-3 font-bold text-slate-800">${row.speaker}</td>
+                    <td class="py-2.5 px-3">${row.original}</td>
+                    <td class="py-2.5 px-3 text-emerald-800 font-medium">${row.suggested_change || ''}</td>
+                </tr>
+            `).join('');
         }
     }
 </script>

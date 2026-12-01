@@ -12,7 +12,7 @@ router = APIRouter(prefix="/api/speaking", tags=["speaking"])
 
 @router.post("/turn")
 def speaking_turn(req: SpeakingTurnRequest):
-    """Processes a conversational turn or a 15-second silence prompt."""
+    """Processes a conversational turn or a >25-second silence prompt."""
     result = generate_examiner_reply(
         topic_id=req.topic_id,
         task_number=req.task_number,
@@ -24,11 +24,10 @@ def speaking_turn(req: SpeakingTurnRequest):
 
 @router.post("/finish")
 def finish_speaking_session(req: SpeakingFinishRequest):
-    """Saves session, evaluates candidate transcript, and returns official TCF Canada scores."""
+    """Saves session, evaluates candidate transcript, and returns official TCF Canada scores & report."""
     conn = get_db()
     cursor = conn.cursor()
 
-    # Save audio file if provided in base64
     audio_filename = None
     if req.audio_base64:
         try:
@@ -40,7 +39,6 @@ def finish_speaking_session(req: SpeakingFinishRequest):
         except Exception as e:
             print(f"Error saving audio recording: {e}")
 
-    # Insert into sessions
     cursor.execute("""
     INSERT INTO sessions (user_id, mode, module_type, task_number, topic_id, duration_seconds, audio_url, transcript_json, status)
     VALUES (?, ?, 'speaking', ?, ?, ?, ?, ?, 'completed')
@@ -51,17 +49,15 @@ def finish_speaking_session(req: SpeakingFinishRequest):
     ))
     session_id = cursor.lastrowid
 
-    # Run TCF Canada Evaluation Engine
     eval_result = evaluate_speaking_transcript(req.transcript, req.task_number, req.duration_seconds)
 
-    # Insert into evaluations table
     cursor.execute("""
     INSERT INTO evaluations (
         session_id, cefr_level, nclc_score, score_out_of_20,
         pronunciation_score, grammar_score, vocabulary_score, fluency_score,
-        feedback_summary, detailed_mistakes_json, improved_version
+        feedback_summary, detailed_mistakes_json, improved_version, report_json
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         session_id,
         eval_result["cefr_level"],
@@ -73,7 +69,8 @@ def finish_speaking_session(req: SpeakingFinishRequest):
         eval_result["fluency_score"],
         eval_result["feedback_summary"],
         json.dumps(eval_result["detailed_mistakes"], ensure_ascii=False),
-        eval_result["improved_version"]
+        eval_result["improved_version"],
+        json.dumps(eval_result["report_json"], ensure_ascii=False)
     ))
     eval_id = cursor.lastrowid
     conn.commit()
@@ -100,8 +97,9 @@ def get_session_evaluation(session_id: int):
     conn.close()
     if not row:
         raise HTTPException(status_code=404, detail="Session evaluation not found")
-    
+
     data = dict(row)
     data["transcript"] = json.loads(data["transcript_json"]) if data.get("transcript_json") else []
     data["detailed_mistakes"] = json.loads(data["detailed_mistakes_json"]) if data.get("detailed_mistakes_json") else []
+    data["report"] = json.loads(data["report_json"]) if data.get("report_json") else None
     return data

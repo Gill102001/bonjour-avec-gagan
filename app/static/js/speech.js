@@ -14,7 +14,7 @@ class TCFSpeechEngine {
         this.animationFrameId = null;
 
         this.silenceSeconds = 0;
-        this.maxSilenceSeconds = 15;
+        this.maxSilenceSeconds = 26; // More-than-25-seconds rule
         this.silenceInterval = null;
         this.isSpeakingAI = false;
         this.isSessionActive = false;

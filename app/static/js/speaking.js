@@ -81,10 +81,16 @@ function formatTimer(seconds) {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 }
 
+let timerStarted = false;
+let isInPrepPhase = false;
+
 async function startSpeakingSession() {
     conversationHistory = [];
     sessionStartTime = Date.now();
     isPaused = false;
+    timerStarted = false;
+    isInPrepPhase = false;
+    document.getElementById('thirty-sec-banner').classList.add('hidden');
 
     document.getElementById('btn-start').disabled = true;
     document.getElementById('btn-pause').disabled = false;
@@ -98,28 +104,63 @@ async function startSpeakingSession() {
             document.getElementById('interim-speech-preview').innerText = text;
         },
         onSilenceTick: (sec, max) => {
-            document.getElementById('silence-counter').innerText = `${sec}s`;
-            const pct = (sec / max) * 100;
+            if (isInPrepPhase) return;
+            const displaySec = Math.min(sec, 25);
+            document.getElementById('silence-counter').innerText = `${displaySec}s`;
+            const pct = Math.min(100, (sec / max) * 100);
             const bar = document.getElementById('silence-bar');
             bar.style.width = `${pct}%`;
-            if (sec > 10) {
+            if (sec > 18) {
                 bar.className = "bg-red-500 h-2 rounded-full transition-all duration-300";
             } else {
                 bar.className = "bg-amber-500 h-2 rounded-full transition-all duration-300";
             }
         },
-        onSilenceTriggered: () => handleSilenceRelance(),
+        onSilenceTriggered: () => {
+            if (!isInPrepPhase) handleSilenceRelance();
+        },
         onError: (msg) => alert(msg)
     });
 
     const canvas = document.getElementById('waveform-canvas');
     await speechEngine.startAudio(canvas);
 
-    // Start Timer
-    startExamTimer();
-
-    // Trigger Examiner's opening greeting / question
+    // Trigger Examiner's opening greeting / instructions first; timer starts AFTER spoken instructions
     triggerExaminerTurn("", false);
+}
+
+function startPrepTimer() {
+    isInPrepPhase = true;
+    clearInterval(prepTimerInterval);
+    updateAIStatus("Temps de préparation (2 min - silence)", "bg-amber-500");
+    document.getElementById('current-speaker-tag').innerText = "Préparation (2 minutes)";
+    document.getElementById('current-speech-text').innerText = "Préparez vos questions en silence. Vous pouvez prendre des notes.";
+
+    prepTimerInterval = setInterval(() => {
+        if (isPaused) return;
+        prepTimeRemaining--;
+        document.getElementById('prep-timer').innerText = formatTimer(prepTimeRemaining);
+
+        if (prepTimeRemaining <= 0) {
+            clearInterval(prepTimerInterval);
+            isInPrepPhase = false;
+            const startDialogueMsg = "Nous avons maintenant trois minutes trente pour échanger. Vous pouvez commencer.";
+            conversationHistory.push({
+                speaker: 'ai',
+                text: startDialogueMsg,
+                timestamp: Math.round((Date.now() - sessionStartTime) / 1000)
+            });
+            renderTranscriptFeed();
+            document.getElementById('current-speech-text').innerText = `« ${startDialogueMsg} »`;
+            speechEngine.speakFrench(startDialogueMsg, () => {
+                startExamTimer();
+                timerStarted = true;
+                updateAIStatus("À votre tour de commencer le dialogue", "bg-emerald-500 animate-ping");
+                document.getElementById('current-speaker-tag').innerText = "Candidat (Vous)";
+                document.getElementById('current-speech-text').innerText = "Posez votre première question...";
+            });
+        }
+    }, 1000);
 }
 
 function startExamTimer() {
@@ -128,6 +169,11 @@ function startExamTimer() {
         if (isPaused) return;
         examTimeRemaining--;
         document.getElementById('exam-timer').innerText = formatTimer(examTimeRemaining);
+
+        // Display visual 30-second conclusion reminder
+        if (examTimeRemaining === 30) {
+            document.getElementById('thirty-sec-banner').classList.remove('hidden');
+        }
 
         if (examTimeRemaining <= 0) {
             clearInterval(examTimerInterval);
@@ -170,6 +216,14 @@ async function triggerExaminerTurn(studentText, isSilence = false) {
         updateAIStatus("L'examinateur parle...", "bg-blue-500 animate-pulse");
 
         speechEngine.speakFrench(reply, () => {
+            if (data.status === "prep" && currentTaskNumber === 2 && prepTimeRemaining > 0) {
+                startPrepTimer();
+                return;
+            }
+            if (!timerStarted) {
+                startExamTimer();
+                timerStarted = true;
+            }
             updateAIStatus("À votre tour de parler (Micro en écoute)", "bg-emerald-500 animate-ping");
             document.getElementById('current-speaker-tag').innerText = "Candidat (Vous)";
             document.getElementById('current-speech-text').innerText = "Parlez maintenant dans le micro...";
