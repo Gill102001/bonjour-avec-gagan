@@ -3,29 +3,29 @@
 {% block title %}Connexion & Inscription - Bonjour avec Gagan{% endblock %}
 
 {% block content %}
-<div class="min-h-[82vh] flex items-center justify-center px-4 sm:px-6 lg:px-8 py-10">
-    <div class="max-w-md w-full space-y-6 bg-white p-8 sm:p-10 rounded-3xl shadow-xl border border-slate-200">
+<div class="min-h-[82vh] flex items-center justify-center px-4 sm:px-6 lg:px-8 py-6">
+    <div class="max-w-md w-full space-y-5 bg-white p-7 sm:p-9 rounded-3xl shadow-xl border border-slate-200">
         
         <!-- Header with Large HD Logo -->
-        <div class="text-center space-y-3">
-            <img src="/static/img/logo.jpg" alt="Bonjour avec Gagan" class="w-32 h-32 rounded-full object-cover mx-auto shadow-lg border-2 border-brand-900/15 hd-logo">
+        <div class="text-center space-y-2.5">
+            <img src="/static/img/logo.jpg" alt="Bonjour avec Gagan" class="w-28 h-28 rounded-full object-cover mx-auto shadow-lg border-2 border-brand-900/15 hd-logo">
             <h2 class="text-2xl font-black text-brand-900 tracking-tight">
                 Bonjour avec Gagan
             </h2>
-            <p class="text-xs text-slate-500">
+            <p class="text-xs text-slate-500" data-i18n="login_page_subtitle">
                 Plateforme de préparation TCF Canada • Connectez-vous ou créez un compte étudiant
             </p>
         </div>
 
         <!-- Tabs: Sign In vs Create Account -->
         <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold">
-            <button type="button" id="tab-btn-login" onclick="switchAuthTab('login')"
+            <button type="button" id="tab-btn-login" onclick="switchAuthTab('login')" data-i18n="tab_signin"
                 class="py-2.5 rounded-lg transition {{ 'bg-white text-brand-900 shadow-sm' if active_tab != 'register' else 'text-slate-500 hover:text-slate-800' }}">
-                Connexion / Sign In
+                Connexion
             </button>
-            <button type="button" id="tab-btn-register" onclick="switchAuthTab('register')"
+            <button type="button" id="tab-btn-register" onclick="switchAuthTab('register')" data-i18n="tab_signup"
                 class="py-2.5 rounded-lg transition {{ 'bg-white text-brand-900 shadow-sm' if active_tab == 'register' else 'text-slate-500 hover:text-slate-800' }}">
-                Créer un compte / Sign Up
+                Créer un compte
             </button>
         </div>
 
@@ -42,16 +42,16 @@
             <input type="hidden" name="next" value="{{ next_url or '/' }}">
 
             <div class="space-y-1.5">
-                <label for="email" class="font-bold text-slate-700 uppercase tracking-wider text-[11px]">
-                    Courriel / Email (ou « admin »)
+                <label for="email" class="font-bold text-slate-700 uppercase tracking-wider text-[11px]" data-i18n="login_email_label">
+                    Courriel (ou « admin »)
                 </label>
-                <input type="text" id="email" name="email" required placeholder="votre@email.com ou admin"
+                <input type="text" id="email" name="email" required placeholder="votre@email.com ou admin" data-i18n-placeholder="login_email_placeholder"
                     class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-200 text-xs text-slate-800 font-medium">
             </div>
 
             <div class="space-y-1.5">
-                <label for="password" class="font-bold text-slate-700 uppercase tracking-wider text-[11px]">
-                    Mot de passe / Password
+                <label for="password" class="font-bold text-slate-700 uppercase tracking-wider text-[11px]" data-i18n="login_password_label">
+                    Mot de passe
                 </label>
                 <input type="password" id="password" name="password" required placeholder="••••••••"
                     class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-200 text-xs text-slate-800 font-medium">
@@ -60,55 +60,55 @@
             <!-- Single-Device Security Notice -->
             <div class="p-3 rounded-xl bg-amber-50/80 border border-amber-200 text-[11px] text-amber-900 flex items-start space-x-2">
                 <i data-lucide="smartphone" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
-                <span>Sécurité : 1 seul appareil actif par compte (Téléphone, PC ou Laptop). Une nouvelle connexion déconnecte l'appareil précédent.</span>
+                <span data-i18n="login_single_device">Sécurité : 1 seul appareil actif par compte (Téléphone, PC ou Laptop). Une nouvelle connexion déconnecte l'appareil précédent.</span>
             </div>
 
             <!-- Admin Credentials Info -->
             <div class="p-3 bg-blue-50/70 border border-blue-100 rounded-xl text-[11px] text-slate-600 space-y-1">
                 <div class="font-bold text-brand-900 flex items-center space-x-1">
                     <i data-lucide="shield-check" class="w-3.5 h-3.5 text-brand-600"></i>
-                    <span>Accès Enseignant (Gagandeep Kaur) :</span>
+                    <span data-i18n="login_admin_box_title">Accès Enseignant (Gagandeep Kaur) :</span>
                 </div>
                 <div class="font-mono text-slate-700">
-                    ID : <span class="font-bold text-brand-700">admin</span> ou <span class="font-bold text-brand-700">gagan@bonjouravecgagan.com</span><br>
-                    Mot de passe : <span class="font-bold text-brand-700">gagan123</span>
+                    <span data-i18n="login_admin_id_label">ID :</span> <span class="font-bold text-brand-700">admin</span> <span data-i18n="login_admin_or">ou</span> <span class="font-bold text-brand-700">gagan@bonjouravecgagan.com</span><br>
+                    <span data-i18n="login_admin_pw_label">Mot de passe :</span> <span class="font-bold text-brand-700">gagan123</span>
                 </div>
             </div>
 
             <button type="submit" class="w-full py-3.5 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-xl shadow-md transition flex items-center justify-center space-x-2 text-xs">
                 <i data-lucide="log-in" class="w-4 h-4"></i>
-                <span>Se Connecter / Sign In</span>
+                <span data-i18n="login_btn_submit">Se Connecter</span>
             </button>
         </form>
 
         <!-- TAB 2: CREATE STUDENT ACCOUNT FORM -->
         <form id="form-register" method="POST" action="/register" class="space-y-4 text-xs {{ '' if active_tab == 'register' else 'hidden' }}">
             <div class="space-y-1.5">
-                <label for="reg-name" class="font-bold text-slate-700 uppercase tracking-wider text-[11px]">
-                    Nom complet / Full Name
+                <label for="reg-name" class="font-bold text-slate-700 uppercase tracking-wider text-[11px]" data-i18n="reg_name_label">
+                    Nom complet
                 </label>
-                <input type="text" id="reg-name" name="name" required placeholder="Ex: Simranjeet Kaur"
+                <input type="text" id="reg-name" name="name" required placeholder="Ex : Simranjeet Kaur" data-i18n-placeholder="reg_name_placeholder"
                     class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-200 text-xs text-slate-800 font-medium">
             </div>
 
             <div class="space-y-1.5">
-                <label for="reg-email" class="font-bold text-slate-700 uppercase tracking-wider text-[11px]">
-                    Courriel / Email
+                <label for="reg-email" class="font-bold text-slate-700 uppercase tracking-wider text-[11px]" data-i18n="reg_email_label">
+                    Courriel
                 </label>
-                <input type="email" id="reg-email" name="email" required placeholder="student@example.com"
+                <input type="email" id="reg-email" name="email" required placeholder="etudiant@exemple.com" data-i18n-placeholder="reg_email_placeholder"
                     class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-200 text-xs text-slate-800 font-medium">
             </div>
 
             <div class="grid grid-cols-2 gap-3">
                 <div class="space-y-1.5">
-                    <label for="reg-password" class="font-bold text-slate-700 uppercase tracking-wider text-[11px]">
+                    <label for="reg-password" class="font-bold text-slate-700 uppercase tracking-wider text-[11px]" data-i18n="reg_pw_label">
                         Mot de passe
                     </label>
-                    <input type="password" id="reg-password" name="password" required minlength="4" placeholder="Min. 4 car."
+                    <input type="password" id="reg-password" name="password" required minlength="4" placeholder="Min. 4 car." data-i18n-placeholder="reg_pw_placeholder"
                         class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-200 text-xs text-slate-800 font-medium">
                 </div>
                 <div class="space-y-1.5">
-                    <label for="reg-nclc" class="font-bold text-slate-700 uppercase tracking-wider text-[11px]">
+                    <label for="reg-nclc" class="font-bold text-slate-700 uppercase tracking-wider text-[11px]" data-i18n="reg_nclc_label">
                         Objectif NCLC
                     </label>
                     <select id="reg-nclc" name="target_nclc" class="w-full px-3 py-3 rounded-xl border border-slate-300 text-xs font-bold text-slate-800 bg-white">
@@ -123,7 +123,7 @@
 
             <button type="submit" class="w-full py-3.5 bg-canadian-600 hover:bg-canadian-700 text-white font-bold rounded-xl shadow-md transition flex items-center justify-center space-x-2 text-xs">
                 <i data-lucide="user-plus" class="w-4 h-4"></i>
-                <span>Créer mon compte étudiant / Create Account</span>
+                <span data-i18n="reg_btn_submit">Créer mon compte étudiant</span>
             </button>
         </form>
 

@@ -92,14 +92,27 @@ const translations = {
         btn_delete: "Supprimer",
         btn_logout: "Déconnexion",
 
-        // Login Page
-        login_title: "Espace Professeur • Connexion",
-        login_subtitle: "Accès sécurisé pour la gestion pédagogique des cours et examens TCF Canada.",
-        login_email_label: "Courriel ou Nom d'utilisateur",
+        // Login & Signup Page
+        login_page_subtitle: "Plateforme de préparation TCF Canada • Connectez-vous ou créez un compte étudiant",
+        tab_signin: "Connexion",
+        tab_signup: "Créer un compte",
+        login_email_label: "Courriel (ou « admin »)",
+        login_email_placeholder: "votre@email.com ou admin",
         login_password_label: "Mot de passe",
-        login_demo_creds: "Identifiants par défaut du Professeur :",
-        login_btn_submit: "Se Connecter à l'Espace Professeur",
-        login_back_home: "Retour à l'accueil du site"
+        login_single_device: "Sécurité : 1 seul appareil actif par compte (Téléphone, PC ou Laptop). Une nouvelle connexion déconnecte l'appareil précédent.",
+        login_admin_box_title: "Accès Enseignant (Gagandeep Kaur) :",
+        login_admin_id_label: "ID :",
+        login_admin_or: "ou",
+        login_admin_pw_label: "Mot de passe :",
+        login_btn_submit: "Se Connecter",
+        reg_name_label: "Nom complet",
+        reg_name_placeholder: "Ex : Simranjeet Kaur",
+        reg_email_label: "Courriel",
+        reg_email_placeholder: "etudiant@exemple.com",
+        reg_pw_label: "Mot de passe",
+        reg_pw_placeholder: "Min. 4 car.",
+        reg_nclc_label: "Objectif NCLC",
+        reg_btn_submit: "Créer mon compte étudiant"
     },
     en: {
         // Navigation
@@ -192,14 +205,27 @@ const translations = {
         btn_delete: "Delete",
         btn_logout: "Log Out",
 
-        // Login Page
-        login_title: "Teacher Space • Sign In",
-        login_subtitle: "Secure portal for managing TCF Canada lessons, questions and exam settings.",
-        login_email_label: "Email or Username",
+        // Login & Signup Page
+        login_page_subtitle: "TCF Canada Preparation Platform • Sign in or create a student account",
+        tab_signin: "Sign In",
+        tab_signup: "Create Account",
+        login_email_label: "Email (or \"admin\")",
+        login_email_placeholder: "your@email.com or admin",
         login_password_label: "Password",
-        login_demo_creds: "Default Teacher Credentials:",
-        login_btn_submit: "Sign In to Teacher Space",
-        login_back_home: "Back to Home Page"
+        login_single_device: "Security: Only 1 active device allowed per account (Phone, PC, or Laptop). Logging in elsewhere will sign out the previous device.",
+        login_admin_box_title: "Teacher Access (Gagandeep Kaur):",
+        login_admin_id_label: "ID:",
+        login_admin_or: "or",
+        login_admin_pw_label: "Password:",
+        login_btn_submit: "Sign In",
+        reg_name_label: "Full Name",
+        reg_name_placeholder: "Ex: Simranjeet Kaur",
+        reg_email_label: "Email Address",
+        reg_email_placeholder: "student@example.com",
+        reg_pw_label: "Password",
+        reg_pw_placeholder: "Min. 4 chars",
+        reg_nclc_label: "Target NCLC",
+        reg_btn_submit: "Create Student Account"
     }
 };
 
