@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
-from typing import Dict, Any, List
+from typing import Dict, Any
 from app.database import get_db
-from app.models import SettingUpdate, ManualEvaluationAdjust
+from app.models import ManualEvaluationAdjust
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -56,13 +56,39 @@ def adjust_evaluation(adj: ManualEvaluationAdjust):
     """, (adj.score_out_of_20, adj.cefr_level, adj.nclc_score, adj.teacher_notes, adj.evaluation_id))
     conn.commit()
     conn.close()
-    return {"status": "success", "message": "Evaluation adjusted by teacher"}
+    return {"status": "success", "message": "Evaluation and teacher feedback saved"}
 
 @router.get("/students")
 def list_students():
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute("SELECT * FROM users WHERE role = 'student' ORDER BY created_at DESC")
+    cursor.execute("""
+    SELECT u.id, u.name, u.email, u.role, u.target_nclc, u.current_level, u.teacher_feedback, u.created_at,
+           COUNT(s.id) as total_sessions,
+           ROUND(AVG(e.score_out_of_20), 1) as avg_score,
+           MAX(e.nclc_score) as best_nclc
+    FROM users u
+    LEFT JOIN sessions s ON u.id = s.user_id
+    LEFT JOIN evaluations e ON s.id = e.session_id
+    WHERE u.role = 'student'
+    GROUP BY u.id
+    ORDER BY u.created_at DESC
+    """)
     students = [dict(row) for row in cursor.fetchall()]
     conn.close()
-    return {"students": students}
+    return {"students": students, "total_students": len(students)}
+
+@router.post("/students/{student_id}/feedback")
+def send_student_feedback(student_id: int, payload: Dict[str, Any]):
+    feedback_text = (payload.get("feedback") or "").strip()
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id FROM users WHERE id = ? AND role = 'student'", (student_id,))
+    if not cursor.fetchone():
+        conn.close()
+        raise HTTPException(status_code=404, detail="Student not found")
+
+    cursor.execute("UPDATE users SET teacher_feedback = ? WHERE id = ?", (feedback_text, student_id))
+    conn.commit()
+    conn.close()
+    return {"status": "success", "message": "Feedback sent to student"}

@@ -8,12 +8,12 @@
     <!-- Student Welcome Banner -->
     <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div class="flex items-center space-x-4">
-            <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-brand-600 to-canadian-600 text-white font-extrabold text-2xl flex items-center justify-center shadow-md">
-                HS
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-brand-600 to-canadian-600 text-white font-extrabold text-2xl flex items-center justify-center shadow-md uppercase">
+                {{ current_user.name[:2] if current_user else 'ST' }}
             </div>
             <div>
                 <div class="flex items-center space-x-2">
-                    <h1 class="text-2xl font-bold text-slate-900" id="dash-student-name">Hitesh Sharma</h1>
+                    <h1 class="text-2xl font-bold text-slate-900" id="dash-student-name">{{ current_user.name if current_user else 'Étudiant' }}</h1>
                     <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-brand-800" data-i18n="dash_candidate_tag">Candidat TCF Canada</span>
                 </div>
                 <p class="text-xs text-slate-500 mt-1">
@@ -128,20 +128,15 @@
             </div>
         </div>
 
-        <!-- Teacher Recommendations Card -->
+        <!-- Teacher Direct Feedback & Recommendations Card -->
         <div class="bg-gradient-to-tr from-brand-50 to-blue-50/60 rounded-2xl border border-brand-100 p-6 space-y-4">
             <div class="flex items-center space-x-2 text-brand-900 font-bold">
-                <i data-lucide="check-circle-2" class="w-5 h-5 text-brand-600"></i>
-                <h3 data-i18n="dash_teacher_recom">Recommandations de l'Enseignant (Prof. Gagan)</h3>
+                <i data-lucide="message-square-heart" class="w-5 h-5 text-brand-600"></i>
+                <h3>Feedback de Gagandeep Kaur (Professeure)</h3>
             </div>
-            <div class="space-y-3 text-xs text-slate-700 leading-relaxed">
-                <div class="p-3 bg-white rounded-xl border border-brand-200/50 space-y-1">
-                    <div class="font-bold text-brand-800">1. Pratiquez les liaisons orales et l'accent québécois</div>
-                    <p class="text-slate-600">Pour la Tâche 1, assurez-vous de lier les voyelles (ex: "un_ami") et de maintenir un débit stable sans hésiter au début des phrases.</p>
-                </div>
-                <div class="p-3 bg-white rounded-xl border border-brand-200/50 space-y-1">
-                    <div class="font-bold text-brand-800">2. Variez vos connecteurs dans la Tâche 3 écrite</div>
-                    <p class="text-slate-600">Ne commencez pas toutes vos phrases par "Et" ou "Mais". Utilisez plutôt "En revanche", "Par ailleurs", et "À mon sens" pour atteindre le NCLC 7.</p>
+            <div id="dash-teacher-feedback-box" class="space-y-3 text-xs text-slate-700 leading-relaxed">
+                <div class="p-4 bg-white rounded-xl border border-brand-200/60 text-slate-500 italic">
+                    Aucun message personnel de votre professeure pour le moment. Continuez vos exercices !
                 </div>
             </div>
         </div>

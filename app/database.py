@@ -26,9 +26,12 @@ def init_db():
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
         email TEXT UNIQUE NOT NULL,
+        password_hash TEXT,
         role TEXT NOT NULL DEFAULT 'student', -- 'student' or 'teacher_admin'
         target_nclc INTEGER DEFAULT 7,
         current_level TEXT DEFAULT 'B1',
+        active_session_id TEXT,
+        teacher_feedback TEXT,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
     """)
@@ -111,11 +114,17 @@ def init_db():
     )
     """)
 
-    # Safe migration for existing databases
-    try:
-        cursor.execute("ALTER TABLE evaluations ADD COLUMN report_json TEXT")
-    except sqlite3.OperationalError:
-        pass
+    # Safe migrations for existing databases
+    for alter_sql in [
+        "ALTER TABLE evaluations ADD COLUMN report_json TEXT",
+        "ALTER TABLE users ADD COLUMN password_hash TEXT",
+        "ALTER TABLE users ADD COLUMN active_session_id TEXT",
+        "ALTER TABLE users ADD COLUMN teacher_feedback TEXT",
+    ]:
+        try:
+            cursor.execute(alter_sql)
+        except sqlite3.OperationalError:
+            pass
 
     conn.commit()
 
@@ -137,19 +146,18 @@ def seed_initial_data(conn):
         cursor.execute("UPDATE settings SET value = '25' WHERE key = 'silence_seconds' AND value = '15'")
         cursor.execute("UPDATE settings SET value = ? WHERE key = 'examiner_prompt'", (DEFAULT_EXAMINER_PROMPT,))
 
-    # 2. Default users
-    cursor.execute("SELECT COUNT(*) FROM users")
+    # 2. Default Admin User (Gagandeep Kaur) & remove old sample Hitesh user
+    cursor.execute("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE email = 'hitesh.sharma@example.com')")
+    cursor.execute("DELETE FROM users WHERE email = 'hitesh.sharma@example.com'")
+
+    cursor.execute("SELECT COUNT(*) FROM users WHERE role = 'teacher_admin'")
     if cursor.fetchone()[0] == 0:
-        # Teacher Admin
         cursor.execute("""
         INSERT INTO users (name, email, role, target_nclc, current_level)
         VALUES ('Gagandeep Kaur', 'gagan@bonjouravecgagan.com', 'teacher_admin', 10, 'C2')
         """)
-        # Sample Student (Hitesh Sharma from Angrish Français sheet)
-        cursor.execute("""
-        INSERT INTO users (name, email, role, target_nclc, current_level)
-        VALUES ('Hitesh Sharma', 'hitesh.sharma@example.com', 'student', 7, 'B1')
-        """)
+    else:
+        cursor.execute("UPDATE users SET name = 'Gagandeep Kaur' WHERE email = 'gagan@bonjouravecgagan.com'")
 
     # 3. Default Topics
     cursor.execute("SELECT COUNT(*) FROM topics")
@@ -289,34 +297,5 @@ Consigne :
 2. Donnez et justifiez votre opinion personnelle sur ce sujet (80 à 120 mots).',
         0, 1500, 120, 180, 'B2-C1', 1)
         """)
-
-        # 4. Sample completed practice sessions for Hitesh Sharma to populate the dashboard immediately!
-        cursor.execute("""
-        INSERT INTO sessions (user_id, mode, module_type, task_number, topic_id, duration_seconds, word_count, status)
-        VALUES (2, 'practice', 'speaking', 1, 1, 120, 0, 'completed')
-        """)
-        s1_id = cursor.lastrowid
-        cursor.execute("""
-        INSERT INTO evaluations (session_id, cefr_level, nclc_score, score_out_of_20, pronunciation_score, grammar_score, vocabulary_score, fluency_score, coherence_score, feedback_summary, detailed_mistakes_json, improved_version)
-        VALUES (?, 'B1', 6, 13.5, 14.0, 13.0, 13.5, 13.0, 14.0,
-        'Bonne aisance générale et respect des consignes. Votre débit est compréhensible, mais veillez aux accords de genre et à la prononciation des sons nasaux.',
-        '[{"original": "Je suis habiter à Montréal depuis deux mois", "correction": "J''habite à Montréal depuis deux mois", "explanation": "Ne pas utiliser l''auxiliaire être avec un verbe au présent.", "rule": "Présent d''habitation"}, {"original": "Mon travail est beaucoup intéressant", "correction": "Mon travail est très intéressant", "explanation": "Beaucoup ne qualifie pas directement un adjectif qualificatif.", "rule": "Différence très / beaucoup"}]',
-        'Bonjour, je m''appelle Hitesh Sharma. J''habite à Montréal depuis deux mois et je travaille dans le domaine de la logistique...')
-        """, (s1_id,))
-
-        cursor.execute("""
-        INSERT INTO sessions (user_id, mode, module_type, task_number, topic_id, duration_seconds, text_submission, word_count, status)
-        VALUES (2, 'practice', 'writing', 1, 6, 850,
-        'Cher ami, Je te remercie beaucoup pour ton invitation à ton mariage. C''est une excellente nouvelle et je suis ravi d''être parmi vous pour célébrer ce moment inoubliable. Je confirme avec joie ma présence à la cérémonie religieuse ainsi qu''au banquet en soirée. Pourrais-tu me recommander un hôtel confortable près de la salle de réception ? De plus, y a-t-il un code vestimentaire particulier pour l''occasion ? À très bientôt, Hitesh.',
-        78, 'completed')
-        """)
-        s2_id = cursor.lastrowid
-        cursor.execute("""
-        INSERT INTO evaluations (session_id, cefr_level, nclc_score, score_out_of_20, grammar_score, vocabulary_score, coherence_score, feedback_summary, detailed_mistakes_json, improved_version)
-        VALUES (?, 'B2', 8, 16.5, 16.0, 17.0, 16.5,
-        'Excellent travail ! Le courriel est poli, les deux questions pratiques sont formulées clairement et le nombre de mots (78 mots) respecte parfaitement la consigne (60-120 mots).',
-        '[]',
-        'Cher ami, Je te remercie infiniment pour ton invitation à ton mariage. C''est une merveilleuse nouvelle et j''ai le grand plaisir de confirmer ma présence...')
-        """, (s2_id,))
 
     conn.commit()

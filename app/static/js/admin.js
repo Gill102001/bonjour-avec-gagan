@@ -263,9 +263,9 @@ async function loadAdminEvaluations() {
                             <th class="py-2.5">Date</th>
                             <th class="py-2.5">Candidat</th>
                             <th class="py-2.5">Module</th>
-                            <th class="py-2.5">Score IA</th>
-                            <th class="py-2.5">NCLC</th>
-                            <th class="py-2.5">Ajustement Enseignant</th>
+                            <th class="py-2.5">Score / NCLC</th>
+                            <th class="py-2.5">Ajuster Score</th>
+                            <th class="py-2.5">Feedback pour l'étudiant</th>
                             <th class="py-2.5 text-right">Actions</th>
                         </tr>
                     </thead>
@@ -275,10 +275,12 @@ async function loadAdminEvaluations() {
                                 <td class="py-2 text-slate-500">${ev.created_at ? ev.created_at.substring(0, 16) : '-'}</td>
                                 <td class="py-2 font-bold text-slate-900">${ev.student_name}</td>
                                 <td class="py-2 font-semibold">${ev.module_type === 'speaking' ? '🎙️ Orale' : '✍️ Écrite'} (T${ev.task_number})</td>
-                                <td class="py-2 font-black text-brand-700">${ev.score_out_of_20} / 20</td>
-                                <td class="py-2 font-bold">NCLC ${ev.nclc_score} (${ev.cefr_level})</td>
+                                <td class="py-2 font-black text-brand-700">${ev.score_out_of_20}/20 · NCLC ${ev.nclc_score}</td>
                                 <td class="py-2">
                                     <input type="number" step="0.5" id="adj-score-${ev.id}" value="${ev.score_out_of_20}" class="w-16 p-1 border rounded text-xs font-bold">
+                                </td>
+                                <td class="py-2">
+                                    <input type="text" id="adj-note-${ev.id}" value="${(ev.teacher_notes || '').replace(/"/g, '&quot;')}" placeholder="Écrire un feedback..." class="w-48 p-1 border rounded text-xs">
                                 </td>
                                 <td class="py-2 text-right space-x-1">
                                     <button onclick="saveManualAdjust(${ev.id})" class="px-2.5 py-1 bg-brand-600 text-white rounded font-bold text-[11px]">Enregistrer</button>
@@ -299,12 +301,15 @@ async function loadAdminEvaluations() {
 
 async function saveManualAdjust(evalId) {
     const newScore = parseFloat(document.getElementById(`adj-score-${evalId}`).value);
+    const note = document.getElementById(`adj-note-${evalId}`).value.trim() || "Note vérifiée par Gagandeep Kaur.";
     let nclc = 6;
     let cefr = "B1";
-    if (newScore >= 16) { nclc = 9; cefr = "C1"; }
-    else if (newScore >= 14) { nclc = 7; cefr = "B2"; }
-    else if (newScore >= 12) { nclc = 6; cefr = "B1+"; }
-    else if (newScore >= 10) { nclc = 5; cefr = "B1"; }
+    if (newScore >= 18) { nclc = 10; cefr = "C2"; }
+    else if (newScore >= 15) { nclc = 9; cefr = "C1"; }
+    else if (newScore >= 12) { nclc = 8; cefr = "B2+"; }
+    else if (newScore >= 10) { nclc = 7; cefr = "B2"; }
+    else if (newScore >= 8) { nclc = 6; cefr = "B1+"; }
+    else if (newScore >= 6) { nclc = 5; cefr = "B1"; }
     else { nclc = 4; cefr = "A2"; }
 
     try {
@@ -316,48 +321,86 @@ async function saveManualAdjust(evalId) {
                 score_out_of_20: newScore,
                 cefr_level: cefr,
                 nclc_score: nclc,
-                teacher_notes: "Note ajustée par Professeur Gagan."
+                teacher_notes: note
             })
         });
-        if (res.ok) alert("Note mise à jour avec succès !");
+        if (res.ok) alert("Note et feedback enregistrés pour l'étudiant !");
     } catch (e) {
         console.error("Adjustment failed:", e);
     }
 }
 
-// STUDENTS MANAGEMENT
+// STUDENTS MANAGEMENT & DIRECT FEEDBACK
 async function loadAdminStudents() {
     const container = document.getElementById('admin-students-table-container');
     try {
         const res = await fetch('/api/admin/students');
         const data = await res.json();
+        const totalCount = data.total_students || 0;
+        const headerHtml = `
+            <div class="mb-4 p-4 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between">
+                <div class="text-sm font-bold text-brand-900">👥 Total Étudiants Inscrits : <span class="text-xl font-black text-brand-700">${totalCount}</span></div>
+                <div class="text-xs text-slate-500">Envoyez un feedback direct à n'importe quel étudiant ci-dessous</div>
+            </div>
+        `;
+
         if (data.students && data.students.length > 0) {
-            container.innerHTML = `
+            container.innerHTML = headerHtml + `
                 <table class="w-full text-left divide-y divide-slate-100">
                     <thead class="text-slate-400 font-bold uppercase">
                         <tr>
-                            <th class="py-2.5">Nom du Candidat</th>
-                            <th class="py-2.5">Courriel</th>
-                            <th class="py-2.5">Niveau Actuel</th>
-                            <th class="py-2.5">Cible NCLC Canada</th>
-                            <th class="py-2.5 text-right">Inscrit le</th>
+                            <th class="py-2.5">Candidat</th>
+                            <th class="py-2.5">Tests / Moyenne</th>
+                            <th class="py-2.5">Cible NCLC</th>
+                            <th class="py-2.5">Feedback Direct (Visible par l'étudiant)</th>
+                            <th class="py-2.5 text-right">Envoyer</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         ${data.students.map(st => `
                             <tr>
-                                <td class="py-2 font-bold text-slate-900">${st.name}</td>
-                                <td class="py-2 text-slate-500">${st.email}</td>
-                                <td class="py-2"><span class="px-2 py-0.5 rounded bg-blue-100 text-brand-800 font-bold">${st.current_level}</span></td>
-                                <td class="py-2"><span class="px-2 py-0.5 rounded bg-red-100 text-red-800 font-bold">NCLC ${st.target_nclc}+</span></td>
-                                <td class="py-2 text-right text-slate-400">${st.created_at ? st.created_at.substring(0, 10) : '-'}</td>
+                                <td class="py-2.5">
+                                    <div class="font-bold text-slate-900">${st.name}</div>
+                                    <div class="text-[11px] text-slate-500">${st.email}</div>
+                                </td>
+                                <td class="py-2.5">
+                                    <span class="font-bold text-slate-800">${st.total_sessions || 0} test(s)</span>
+                                    <div class="text-[11px] text-brand-700 font-semibold">${st.avg_score ? 'Moy: ' + st.avg_score + '/20' : 'Aucun score'} ${st.best_nclc ? '• NCLC ' + st.best_nclc : ''}</div>
+                                </td>
+                                <td class="py-2.5"><span class="px-2 py-0.5 rounded bg-red-100 text-red-800 font-bold">NCLC ${st.target_nclc}+</span></td>
+                                <td class="py-2.5">
+                                    <input type="text" id="st-fb-${st.id}" value="${(st.teacher_feedback || '').replace(/"/g, '&quot;')}" placeholder="Écrire un conseil ou feedback à ${st.name}..." class="w-full min-w-[220px] p-1.5 border rounded-lg text-xs">
+                                </td>
+                                <td class="py-2.5 text-right">
+                                    <button onclick="sendStudentFeedback(${st.id})" class="px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg font-bold text-[11px]">
+                                        Envoyer ✓
+                                    </button>
+                                </td>
                             </tr>
                         `).join('')}
                     </tbody>
                 </table>
             `;
+        } else {
+            container.innerHTML = headerHtml + `<div class="p-6 text-center text-slate-400">Aucun étudiant inscrit pour le moment. Les étudiants peuvent créer leur compte depuis la page de connexion.</div>`;
         }
     } catch (e) {
         console.error("Failed to load students:", e);
+    }
+}
+
+async function sendStudentFeedback(studentId) {
+    const fb = document.getElementById(`st-fb-${studentId}`).value.trim();
+    try {
+        const res = await fetch(`/api/admin/students/${studentId}/feedback`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ feedback: fb })
+        });
+        if (res.ok) {
+            alert("Feedback envoyé ! L'étudiant le verra immédiatement sur son Tableau de bord.");
+        }
+    } catch (e) {
+        console.error("Failed to send feedback:", e);
     }
 }

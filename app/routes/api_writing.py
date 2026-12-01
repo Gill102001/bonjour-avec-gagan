@@ -1,15 +1,21 @@
 import json
 import re
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from app.database import get_db
+from app.auth import get_current_user
 from app.models import WritingSubmitRequest
 from app.evaluation_engine import evaluate_writing_submission
 
 router = APIRouter(prefix="/api/writing", tags=["writing"])
 
 @router.post("/submit")
-def submit_writing_task(req: WritingSubmitRequest):
+def submit_writing_task(req: WritingSubmitRequest, request: Request):
     """Submits writing task, runs TCF Canada evaluation and returns score & rich report."""
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    actual_user_id = user["id"]
+
     conn = get_db()
     cursor = conn.cursor()
 
@@ -25,7 +31,7 @@ def submit_writing_task(req: WritingSubmitRequest):
     cursor.execute("""
     INSERT INTO sessions (user_id, mode, module_type, task_number, topic_id, duration_seconds, text_submission, word_count, status)
     VALUES (?, ?, 'writing', ?, ?, ?, ?, ?, 'completed')
-    """, (req.user_id, req.mode, req.task_number, req.topic_id, req.duration_seconds, req.text, word_count))
+    """, (actual_user_id, req.mode, req.task_number, req.topic_id, req.duration_seconds, req.text, word_count))
     session_id = cursor.lastrowid
 
     eval_result = evaluate_writing_submission(

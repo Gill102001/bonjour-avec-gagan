@@ -8,7 +8,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function loadDashboardData() {
     try {
-        const res = await fetch('/api/students/2/stats');
+        const res = await fetch('/api/students/me/stats');
+        if (res.status === 401) {
+            window.location.href = '/login';
+            return;
+        }
         const data = await res.json();
         renderDashboard(data);
     } catch (err) {
@@ -28,6 +32,33 @@ function renderDashboard(data) {
     document.getElementById('dash-speaking-count').innerText = data.speaking_count;
     document.getElementById('dash-writing-count').innerText = data.writing_count;
     document.getElementById('dash-avg-score').innerText = `${data.avg_score} / 20`;
+
+    // Teacher Direct Feedback (Gagandeep Kaur)
+    const fbBox = document.getElementById('dash-teacher-feedback-box');
+    if (fbBox) {
+        let fbHtml = '';
+        if (data.user.teacher_feedback) {
+            fbHtml += `
+                <div class="p-4 bg-white rounded-xl border border-brand-200 shadow-xs space-y-1">
+                    <div class="font-bold text-brand-800">💬 Message de Gagandeep Kaur :</div>
+                    <p class="text-slate-700 whitespace-pre-line">${data.user.teacher_feedback}</p>
+                </div>
+            `;
+        }
+        const sessionNotes = (data.sessions || []).filter(s => s.teacher_notes);
+        sessionNotes.slice(0, 3).forEach(s => {
+            fbHtml += `
+                <div class="p-3 bg-white rounded-xl border border-brand-100 space-y-1">
+                    <div class="font-bold text-slate-800">📝 ${s.topic_title || 'Session'} (Tâche ${s.task_number}) :</div>
+                    <p class="text-slate-600">${s.teacher_notes}</p>
+                </div>
+            `;
+        });
+        if (!fbHtml) {
+            fbHtml = `<div class="p-4 bg-white rounded-xl border border-brand-200/60 text-slate-500 italic">Aucun feedback personnel de Gagandeep Kaur pour le moment. Vos évaluations s'afficheront ici dès qu'elle les commentera !</div>`;
+        }
+        fbBox.innerHTML = fbHtml;
+    }
 
     // Frequent mistakes
     const mContainer = document.getElementById('dash-mistakes-container');

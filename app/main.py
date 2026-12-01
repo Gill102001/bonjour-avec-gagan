@@ -7,7 +7,14 @@ from fastapi.templating import Jinja2Templates
 
 from app.config import BASE_DIR, UPLOADS_DIR
 from app.database import init_db
-from app.auth import verify_teacher_credentials, create_session_token, get_current_teacher
+from app.auth import (
+    authenticate_user,
+    register_student,
+    create_user_token,
+    get_current_user,
+    was_session_replaced,
+    clear_user_session
+)
 from app.routes.api_topics import router as topics_router
 from app.routes.api_speaking import router as speaking_router
 from app.routes.api_writing import router as writing_router
@@ -20,93 +27,168 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# Initialize database schema and initial data
 @app.on_event("startup")
 def on_startup():
     init_db()
 
-# Mount Static Files & Uploads
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "app" / "static")), name="static")
 app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
 
-# Templates
 templates = Jinja2Templates(directory=str(BASE_DIR / "app" / "templates"))
 
-# Include API Routers
 app.include_router(topics_router)
 app.include_router(speaking_router)
 app.include_router(writing_router)
 app.include_router(students_router)
 app.include_router(admin_router)
 
-# HTML Page Routes
-@app.get("/", response_class=HTMLResponse)
-async def home_page(request: Request):
-    return templates.TemplateResponse(request=request, name="index.html")
 
-@app.get("/speaking", response_class=HTMLResponse)
-async def speaking_page(request: Request):
-    return templates.TemplateResponse(request=request, name="speaking.html")
+def _require_login_redirect(request: Request, next_path: str):
+    if was_session_replaced(request):
+        return RedirectResponse(url=f"/login?reason=device&next={next_path}", status_code=303)
+    return RedirectResponse(url=f"/login?next={next_path}", status_code=303)
 
-@app.get("/writing", response_class=HTMLResponse)
-async def writing_page(request: Request):
-    return templates.TemplateResponse(request=request, name="writing.html")
 
-@app.get("/report", response_class=HTMLResponse)
-async def report_page(request: Request, session_id: int = 1):
-    return templates.TemplateResponse(request=request, name="report.html", context={"session_id": session_id})
-
-@app.get("/dashboard", response_class=HTMLResponse)
-async def dashboard_page(request: Request):
-    return templates.TemplateResponse(request=request, name="dashboard.html")
-
-# TEACHER AUTHENTICATION ROUTES
+# AUTHENTICATION ROUTES (Login & Student Account Creation)
 @app.get("/login", response_class=HTMLResponse)
-async def login_page(request: Request, next: str = "/admin", error: str = None):
-    # If already logged in, redirect directly to admin
-    if get_current_teacher(request):
-        return RedirectResponse(url=next, status_code=303)
-    return templates.TemplateResponse(request=request, name="login.html", context={"next_url": next, "error": error})
+async def login_page(request: Request, next: str = "/", error: str = None, reason: str = None, tab: str = "login"):
+    user = get_current_user(request)
+    if user:
+        dest = "/admin" if user["role"] == "teacher_admin" else "/"
+        return RedirectResponse(url=dest, status_code=303)
+
+    if reason == "device" and not error:
+        error = "Déconnecté : ce compte a été ouvert sur un autre appareil (1 appareil autorisé à la fois). / Logged out: your account was signed in on another device."
+
+    return templates.TemplateResponse(
+        request=request,
+        name="login.html",
+        context={"next_url": next, "error": error, "active_tab": tab, "current_user": None}
+    )
+
 
 @app.post("/login")
 async def handle_login(
     request: Request,
     email: str = Form(...),
     password: str = Form(...),
-    next: str = Form("/admin")
+    next: str = Form("/")
 ):
-    if verify_teacher_credentials(email, password):
-        token = create_session_token(email)
-        response = RedirectResponse(url=next, status_code=303)
+    user = authenticate_user(email, password)
+    if user:
+        token = create_user_token(user["id"], user["email"], user["role"], user["active_session_id"])
+        dest = "/admin" if (user["role"] == "teacher_admin" and next in ["/", ""]) else next
+        response = RedirectResponse(url=dest, status_code=303)
         response.set_cookie(
-            key="teacher_session",
+            key="auth_session",
             value=token,
-            max_age=7 * 86400, # 7 days
+            max_age=7 * 86400,
             httponly=True,
             samesite="lax"
         )
         return response
-    else:
+
+    return templates.TemplateResponse(
+        request=request,
+        name="login.html",
+        context={
+            "next_url": next,
+            "active_tab": "login",
+            "current_user": None,
+            "error": "Courriel ou mot de passe incorrect. / Invalid email or password."
+        }
+    )
+
+
+@app.post("/register")
+async def handle_register(
+    request: Request,
+    name: str = Form(...),
+    email: str = Form(...),
+    password: str = Form(...),
+    target_nclc: int = Form(7)
+):
+    ok, msg, user = register_student(name, email, password, target_nclc)
+    if not ok or not user:
         return templates.TemplateResponse(
             request=request,
             name="login.html",
             context={
-                "next_url": next,
-                "error": "Identifiants invalides. Veuillez utiliser l'adresse gagan@bonjouravecgagan.com (ou admin) et le mot de passe gagan123."
+                "next_url": "/",
+                "active_tab": "register",
+                "current_user": None,
+                "error": msg
             }
         )
 
-@app.get("/logout")
-async def handle_logout():
-    response = RedirectResponse(url="/login", status_code=303)
-    response.delete_cookie("teacher_session")
+    token = create_user_token(user["id"], user["email"], user["role"], user["active_session_id"])
+    response = RedirectResponse(url="/", status_code=303)
+    response.set_cookie(
+        key="auth_session",
+        value=token,
+        max_age=7 * 86400,
+        httponly=True,
+        samesite="lax"
+    )
     return response
 
-# PROTECTED TEACHER ADMIN SPACE
+
+@app.get("/logout")
+async def handle_logout(request: Request):
+    user = get_current_user(request)
+    if user:
+        clear_user_session(user["id"])
+    response = RedirectResponse(url="/login", status_code=303)
+    response.delete_cookie("auth_session")
+    return response
+
+
+# PROTECTED HTML PAGE ROUTES (Login required on site open)
+@app.get("/", response_class=HTMLResponse)
+async def home_page(request: Request):
+    user = get_current_user(request)
+    if not user:
+        return _require_login_redirect(request, "/")
+    return templates.TemplateResponse(request=request, name="index.html", context={"current_user": user})
+
+
+@app.get("/speaking", response_class=HTMLResponse)
+async def speaking_page(request: Request):
+    user = get_current_user(request)
+    if not user:
+        return _require_login_redirect(request, "/speaking")
+    return templates.TemplateResponse(request=request, name="speaking.html", context={"current_user": user})
+
+
+@app.get("/writing", response_class=HTMLResponse)
+async def writing_page(request: Request):
+    user = get_current_user(request)
+    if not user:
+        return _require_login_redirect(request, "/writing")
+    return templates.TemplateResponse(request=request, name="writing.html", context={"current_user": user})
+
+
+@app.get("/report", response_class=HTMLResponse)
+async def report_page(request: Request, session_id: int = 1):
+    user = get_current_user(request)
+    if not user:
+        return _require_login_redirect(request, f"/report?session_id={session_id}")
+    return templates.TemplateResponse(request=request, name="report.html", context={"session_id": session_id, "current_user": user})
+
+
+@app.get("/dashboard", response_class=HTMLResponse)
+async def dashboard_page(request: Request):
+    user = get_current_user(request)
+    if not user:
+        return _require_login_redirect(request, "/dashboard")
+    return templates.TemplateResponse(request=request, name="dashboard.html", context={"current_user": user})
+
+
 @app.get("/admin", response_class=HTMLResponse)
 async def admin_page(request: Request):
-    teacher = get_current_teacher(request)
-    if not teacher:
-        # Redirect unauthenticated users to login page
-        return RedirectResponse(url="/login?next=/admin", status_code=303)
-    return templates.TemplateResponse(request=request, name="admin.html", context={"teacher_email": teacher})
+    user = get_current_user(request)
+    if not user:
+        return _require_login_redirect(request, "/admin")
+    if user["role"] != "teacher_admin":
+        return RedirectResponse(url="/dashboard", status_code=303)
+    return templates.TemplateResponse(request=request, name="admin.html", context={"current_user": user})

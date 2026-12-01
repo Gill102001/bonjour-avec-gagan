@@ -1,70 +1,144 @@
 import hashlib
 import hmac
 import time
-from typing import Optional
-from fastapi import Request, HTTPException, status
-from fastapi.responses import RedirectResponse
+import uuid
+from typing import Optional, Dict, Any, Tuple
+from fastapi import Request
 from app.database import get_db
 
-SECRET_KEY = "bonjour-avec-gagan-secure-teacher-auth-secret-key-2026"
+SECRET_KEY = "bonjour-avec-gagan-secure-auth-secret-key-2026"
 
 def hash_password(password: str) -> str:
     """Returns SHA-256 hash with secret salt."""
     salt = "gagan_tcf_salt"
     return hashlib.sha256(f"{salt}_{password}".encode("utf-8")).hexdigest()
 
-def create_session_token(email: str) -> str:
-    """Creates a signed timestamped session token."""
+def create_user_token(user_id: int, email: str, role: str, session_id: str) -> str:
+    """Creates a signed session token bound to a specific active_session_id (single-device enforcement)."""
     ts = int(time.time())
-    data = f"{email}:{ts}"
+    data = f"{user_id}|{email}|{role}|{session_id}|{ts}"
     signature = hmac.new(SECRET_KEY.encode(), data.encode(), hashlib.sha256).hexdigest()
-    return f"{data}:{signature}"
+    return f"{data}|{signature}"
 
-def verify_session_token(token: Optional[str]) -> Optional[str]:
-    """Verifies session token and returns email if valid, or None."""
-    if not token or ":" not in token:
+def verify_user_token(token: Optional[str]) -> Optional[Dict[str, Any]]:
+    """Verifies token signature & checks DB active_session_id for single-device login."""
+    if not token or "|" not in token:
         return None
     try:
-        parts = token.split(":")
-        if len(parts) != 3:
+        parts = token.split("|")
+        if len(parts) != 6:
             return None
-        email, ts_str, signature = parts
-        expected = hmac.new(SECRET_KEY.encode(), f"{email}:{ts_str}".encode(), hashlib.sha256).hexdigest()
-        if hmac.compare_digest(signature, expected):
-            # Check 7-day session validity
-            ts = int(ts_str)
-            if time.time() - ts < 7 * 86400:
-                return email
+        user_id_str, email, role, session_id, ts_str, signature = parts
+        data = f"{user_id_str}|{email}|{role}|{session_id}|{ts_str}"
+        expected = hmac.new(SECRET_KEY.encode(), data.encode(), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(signature, expected):
+            return None
+
+        ts = int(ts_str)
+        if time.time() - ts > 7 * 86400:
+            return None
+
+        # Single-device check against database
+        conn = get_db()
+        cursor = conn.cursor()
+        cursor.execute("SELECT id, name, email, role, target_nclc, current_level, active_session_id, teacher_feedback FROM users WHERE id = ?", (int(user_id_str),))
+        row = cursor.fetchone()
+        conn.close()
+
+        if not row:
+            return None
+
+        user = dict(row)
+        # If active_session_id in DB does not match this cookie's session_id, another device logged in!
+        if user.get("active_session_id") != session_id:
+            return {"_session_replaced": True}
+
+        return user
     except Exception:
         return None
-    return None
 
-def verify_teacher_credentials(email_or_user: str, password: str) -> bool:
-    """Validates teacher login credentials."""
-    cleaned_user = email_or_user.strip().lower()
-    
-    # 1. Check default master admin alias
-    if (cleaned_user in ["admin", "gagan", "gagan@bonjouravecgagan.com"]) and password == "gagan123":
-        return True
+def get_current_user(request: Request) -> Optional[Dict[str, Any]]:
+    """Returns authenticated user dict, or None if not logged in or kicked out by another device."""
+    token = request.cookies.get("auth_session")
+    res = verify_user_token(token)
+    if not res or res.get("_session_replaced"):
+        return None
+    return res
 
-    # 2. Check Database users table
+def was_session_replaced(request: Request) -> bool:
+    """Checks if the user's session was invalidated because they logged in on another device."""
+    token = request.cookies.get("auth_session")
+    res = verify_user_token(token)
+    return bool(res and res.get("_session_replaced"))
+
+def register_student(name: str, email: str, password: str, target_nclc: int = 7) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
+    """Creates a new student account and logs them in with a single-device session_id."""
+    cleaned_name = name.strip()
+    cleaned_email = email.strip().lower()
+    if not cleaned_name or not cleaned_email or len(password) < 4:
+        return False, "Veuillez remplir tous les champs (mot de passe min. 4 caractères).", None
+
     conn = get_db()
     cursor = conn.cursor()
-    cursor.execute("SELECT * FROM users WHERE LOWER(email) = ? AND role = 'teacher_admin'", (cleaned_user,))
-    user = cursor.fetchone()
+    cursor.execute("SELECT id FROM users WHERE LOWER(email) = ?", (cleaned_email,))
+    if cursor.fetchone():
+        conn.close()
+        return False, "Un compte existe déjà avec ce courriel. Veuillez vous connecter.", None
+
+    session_id = uuid.uuid4().hex
+    pw_hash = hash_password(password)
+    cursor.execute("""
+    INSERT INTO users (name, email, password_hash, role, target_nclc, current_level, active_session_id)
+    VALUES (?, ?, ?, 'student', ?, 'B1', ?)
+    """, (cleaned_name, cleaned_email, pw_hash, target_nclc, session_id))
+    user_id = cursor.lastrowid
+    conn.commit()
+    cursor.execute("SELECT id, name, email, role, target_nclc, current_level, active_session_id FROM users WHERE id = ?", (user_id,))
+    user = dict(cursor.fetchone())
+    conn.close()
+    return True, "Compte créé avec succès !", user
+
+def authenticate_user(email_or_user: str, password: str) -> Optional[Dict[str, Any]]:
+    """Authenticates student or admin, generates a new active_session_id (logging out any other device)."""
+    cleaned = email_or_user.strip().lower()
+    if cleaned in ["admin", "gagan"]:
+        cleaned = "gagan@bonjouravecgagan.com"
+
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM users WHERE LOWER(email) = ?", (cleaned,))
+    row = cursor.fetchone()
+
+    if not row:
+        conn.close()
+        return None
+
+    user = dict(row)
+    valid = False
+
+    if user["role"] == "teacher_admin":
+        if password == "gagan123" or (user.get("password_hash") and user["password_hash"] == hash_password(password)):
+            valid = True
+    else:
+        if user.get("password_hash") and user["password_hash"] == hash_password(password):
+            valid = True
+
+    if not valid:
+        conn.close()
+        return None
+
+    # Overwrite active_session_id to enforce ONE active device per account
+    new_session_id = uuid.uuid4().hex
+    cursor.execute("UPDATE users SET active_session_id = ? WHERE id = ?", (new_session_id, user["id"]))
+    conn.commit()
     conn.close()
 
-    if user:
-        if password == "gagan123":
-            return True
-        # If user has a password_hash column
-        user_dict = dict(user)
-        if "password_hash" in user_dict and user_dict["password_hash"]:
-            return user_dict["password_hash"] == hash_password(password)
+    user["active_session_id"] = new_session_id
+    return user
 
-    return False
-
-def get_current_teacher(request: Request) -> Optional[str]:
-    """Returns authenticated teacher email or None."""
-    token = request.cookies.get("teacher_session")
-    return verify_session_token(token)
+def clear_user_session(user_id: int):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("UPDATE users SET active_session_id = NULL WHERE id = ?", (user_id,))
+    conn.commit()
+    conn.close()

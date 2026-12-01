@@ -1,8 +1,16 @@
 import json
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from app.database import get_db
+from app.auth import get_current_user
 
 router = APIRouter(prefix="/api/students", tags=["students"])
+
+@router.get("/me/stats")
+def get_my_dashboard_stats(request: Request):
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    return get_student_dashboard_stats(user["id"])
 
 @router.get("/{user_id}/stats")
 def get_student_dashboard_stats(user_id: int):
@@ -10,7 +18,7 @@ def get_student_dashboard_stats(user_id: int):
     cursor = conn.cursor()
 
     # User info
-    cursor.execute("SELECT * FROM users WHERE id = ?", (user_id,))
+    cursor.execute("SELECT id, name, email, role, target_nclc, current_level, teacher_feedback, created_at FROM users WHERE id = ?", (user_id,))
     user = cursor.fetchone()
     if not user:
         conn.close()
@@ -21,7 +29,7 @@ def get_student_dashboard_stats(user_id: int):
     SELECT s.id as session_id, s.created_at, s.mode, s.module_type, s.task_number, s.duration_seconds, s.word_count, s.audio_url,
            t.title as topic_title, e.id as eval_id, e.cefr_level, e.nclc_score, e.score_out_of_20,
            e.pronunciation_score, e.grammar_score, e.vocabulary_score, e.fluency_score, e.coherence_score,
-           e.feedback_summary, e.detailed_mistakes_json
+           e.feedback_summary, e.detailed_mistakes_json, e.teacher_notes
     FROM sessions s
     LEFT JOIN evaluations e ON s.id = e.session_id
     JOIN topics t ON s.topic_id = t.id

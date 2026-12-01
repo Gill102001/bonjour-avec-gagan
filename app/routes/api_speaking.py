@@ -1,8 +1,9 @@
 import json
 import base64
 import uuid
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from app.database import get_db
+from app.auth import get_current_user
 from app.models import SpeakingTurnRequest, SpeakingFinishRequest
 from app.ai_service import generate_examiner_reply
 from app.evaluation_engine import evaluate_speaking_transcript
@@ -23,8 +24,13 @@ def speaking_turn(req: SpeakingTurnRequest):
     return result
 
 @router.post("/finish")
-def finish_speaking_session(req: SpeakingFinishRequest):
+def finish_speaking_session(req: SpeakingFinishRequest, request: Request):
     """Saves session, evaluates candidate transcript, and returns official TCF Canada scores & report."""
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    actual_user_id = user["id"]
+
     conn = get_db()
     cursor = conn.cursor()
 
@@ -43,7 +49,7 @@ def finish_speaking_session(req: SpeakingFinishRequest):
     INSERT INTO sessions (user_id, mode, module_type, task_number, topic_id, duration_seconds, audio_url, transcript_json, status)
     VALUES (?, ?, 'speaking', ?, ?, ?, ?, ?, 'completed')
     """, (
-        req.user_id, req.mode, req.task_number, req.topic_id, req.duration_seconds,
+        actual_user_id, req.mode, req.task_number, req.topic_id, req.duration_seconds,
         f"/uploads/{audio_filename}" if audio_filename else None,
         json.dumps(req.transcript, ensure_ascii=False)
     ))
