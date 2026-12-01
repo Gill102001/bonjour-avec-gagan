@@ -143,7 +143,7 @@ def seed_initial_data(conn):
         # Teacher Admin
         cursor.execute("""
         INSERT INTO users (name, email, role, target_nclc, current_level)
-        VALUES ('Professeur Gagan', 'gagan@bonjouravecgagan.com', 'teacher_admin', 10, 'C2')
+        VALUES ('Gagandeep Kaur', 'gagan@bonjouravecgagan.com', 'teacher_admin', 10, 'C2')
         """)
         # Sample Student (Hitesh Sharma from Angrish Français sheet)
         cursor.execute("""

@@ -167,8 +167,13 @@
                         <span data-i18n="mic_active_label">Micro actif</span>
                     </span>
                 </div>
-                <div id="interim-speech-preview" class="p-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs italic min-h-[38px] flex items-center" data-i18n="mic_listening_placeholder">
-                    Parlez dans votre micro...
+                <div class="flex items-center space-x-2">
+                    <div id="interim-speech-preview" class="flex-grow p-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs italic min-h-[38px] flex items-center" data-i18n="mic_listening_placeholder">
+                        Parlez dans votre micro...
+                    </div>
+                    <button onclick="commitStudentTurnNow()" title="Envoyer ma réponse maintenant" class="px-3 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-[11px] font-bold shrink-0 shadow-sm">
+                        J'ai fini ✓
+                    </button>
                 </div>
 
                 <!-- Text fallback input (in case mic is unavailable) -->

@@ -235,26 +235,70 @@ async function triggerExaminerTurn(studentText, isSilence = false) {
     }
 }
 
+let pendingStudentBuffer = "";
+let turnDebounceTimer = null;
+
 function handleStudentSpeech(text) {
     if (!text || text.trim().length === 0) return;
 
+    // Accumulate all sentences into the current turn buffer
+    pendingStudentBuffer = pendingStudentBuffer
+        ? `${pendingStudentBuffer} ${text.trim()}`
+        : text.trim();
+
+    document.getElementById('interim-speech-preview').innerText = pendingStudentBuffer;
+    updateAIStatus("Je vous écoute... (Continuez à parler)", "bg-emerald-500 animate-pulse");
+
+    // Clear any existing wait timer whenever student speaks more
+    clearTimeout(turnDebounceTimer);
+
+    if (currentTaskNumber === 3) {
+        // Task 3 (Expression of Opinion): AI listens WITHOUT interrupting the candidate's monologue.
+        // Commit text to transcript after 3.5s pause, but DO NOT trigger AI reply (AI only speaks after >25s silence or Finish).
+        turnDebounceTimer = setTimeout(() => {
+            if (pendingStudentBuffer.trim()) {
+                conversationHistory.push({
+                    speaker: 'student',
+                    text: pendingStudentBuffer.trim(),
+                    timestamp: Math.round((Date.now() - sessionStartTime) / 1000)
+                });
+                pendingStudentBuffer = "";
+                renderTranscriptFeed();
+                document.getElementById('interim-speech-preview').innerText = "Je vous écoute... (Continuez votre exposé)";
+            }
+        }, 3500);
+    } else {
+        // Task 1 & Task 2: Wait 3.8 seconds of complete silence after candidate's last word before AI responds
+        turnDebounceTimer = setTimeout(() => {
+            commitStudentTurnNow();
+        }, 3800);
+    }
+}
+
+function commitStudentTurnNow() {
+    clearTimeout(turnDebounceTimer);
+    const fullTurnText = pendingStudentBuffer.trim();
+    if (!fullTurnText) return;
+
+    pendingStudentBuffer = "";
     conversationHistory.push({
         speaker: 'student',
-        text: text,
+        text: fullTurnText,
         timestamp: Math.round((Date.now() - sessionStartTime) / 1000)
     });
 
     renderTranscriptFeed();
-    document.getElementById('interim-speech-preview').innerText = "Enregistré. Analyse en cours...";
-
-    // AI replies after brief pause
-    setTimeout(() => {
-        triggerExaminerTurn(text, false);
-    }, 600);
+    document.getElementById('interim-speech-preview').innerText = "Réponse enregistrée.";
+    triggerExaminerTurn(fullTurnText, false);
 }
 
 function handleSilenceRelance() {
-    console.log("15s silence triggered. Requesting examiner relance...");
+    // If there is any buffered speech not yet committed, commit it first
+    if (pendingStudentBuffer.trim()) {
+        commitStudentTurnNow();
+        return;
+    }
+    console.log(">25s silence triggered. Requesting examiner relance...");
     triggerExaminerTurn("", true);
 }
 
@@ -308,6 +352,20 @@ function togglePauseSpeaking() {
 
 async function finishSpeakingSession() {
     clearInterval(examTimerInterval);
+    clearInterval(prepTimerInterval);
+    clearTimeout(turnDebounceTimer);
+
+    // Flush any remaining buffered speech into transcript
+    if (pendingStudentBuffer.trim()) {
+        conversationHistory.push({
+            speaker: 'student',
+            text: pendingStudentBuffer.trim(),
+            timestamp: Math.round((Date.now() - sessionStartTime) / 1000)
+        });
+        pendingStudentBuffer = "";
+        renderTranscriptFeed();
+    }
+
     const audioBlob = await speechEngine.stopAudio();
     const duration = Math.round((Date.now() - sessionStartTime) / 1000);
 
