@@ -23,8 +23,13 @@ async function loadDashboardData() {
 function renderDashboard(data) {
     // User info
     document.getElementById('dash-student-name').innerText = data.user.name;
-    document.getElementById('dash-current-nclc').innerText = `NCLC ${data.current_nclc}`;
-    document.getElementById('dash-current-cefr').innerText = data.user.current_level || 'B1+';
+    if (data.total_practices > 0) {
+        document.getElementById('dash-current-nclc').innerText = `NCLC ${data.current_nclc}`;
+        document.getElementById('dash-current-cefr').innerText = data.user.current_level || 'B1+';
+    } else {
+        document.getElementById('dash-current-nclc').innerText = '--';
+        document.getElementById('dash-current-cefr').innerText = 'Not assessed yet';
+    }
     document.getElementById('dash-target-nclc').innerText = `NCLC ${data.target_nclc}+`;
 
     // 4 Stats
@@ -32,6 +37,40 @@ function renderDashboard(data) {
     document.getElementById('dash-speaking-count').innerText = data.speaking_count;
     document.getElementById('dash-writing-count').innerText = data.writing_count;
     document.getElementById('dash-avg-score').innerText = `${data.avg_score} / 20`;
+
+    // 6-Module Progress & Quick Launch Hub
+    const modulesGrid = document.getElementById('dash-modules-grid');
+    if (modulesGrid) {
+        const modules = [
+            { mod: 'speaking', task: 1, title: 'Speaking · Task 1', sub: 'Personal Interview (2 min)', url: '/speaking?task=1', color: 'blue' },
+            { mod: 'speaking', task: 2, title: 'Speaking · Task 2', sub: 'Role-Play (2m prep + 3m30)', url: '/speaking?task=2', color: 'blue' },
+            { mod: 'speaking', task: 3, title: 'Speaking · Task 3', sub: 'Opinion (4m30)', url: '/speaking?task=3', color: 'blue' },
+            { mod: 'writing', task: 1, title: 'Writing · Task 1', sub: 'Message (60–120 words)', url: '/writing?task=1', color: 'emerald' },
+            { mod: 'writing', task: 2, title: 'Writing · Task 2', sub: 'Experience (120–150 words)', url: '/writing?task=2', color: 'emerald' },
+            { mod: 'writing', task: 3, title: 'Writing · Task 3', sub: 'Comparison & Opinion (120–180w)', url: '/writing?task=3', color: 'emerald' }
+        ];
+        modulesGrid.innerHTML = modules.map(m => {
+            const match = (data.sessions || []).find(s => s.module_type === m.mod && s.task_number === m.task);
+            const badge = match
+                ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">${match.score_out_of_20}/20 · NCLC ${match.nclc_score}</span>`
+                : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">Not started</span>`;
+            const btnClass = m.color === 'blue' ? 'bg-brand-600 hover:bg-brand-700' : 'bg-emerald-600 hover:bg-emerald-700';
+            return `
+                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between space-y-3 hover:shadow-sm transition">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="font-bold text-slate-900 text-xs">${m.title}</div>
+                            <div class="text-[11px] text-slate-500">${m.sub}</div>
+                        </div>
+                        ${badge}
+                    </div>
+                    <a href="${m.url}" class="w-full text-center py-2 ${btnClass} text-white text-xs font-bold rounded-lg transition">
+                        ${match ? 'Practice Again →' : 'Start →'}
+                    </a>
+                </div>
+            `;
+        }).join('');
+    }
 
     // Teacher Direct Feedback (Gagandeep Kaur)
     const fbBox = document.getElementById('dash-teacher-feedback-box');

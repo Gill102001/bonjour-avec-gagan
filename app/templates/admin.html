@@ -78,30 +78,30 @@
     <div id="section-prompts" class="hidden space-y-6">
         <div class="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200 space-y-6">
             <div class="space-y-1">
-                <h3 class="text-lg font-bold text-slate-900">Personnalisation des Instructions de l'Examinateur IA</h3>
-                <p class="text-xs text-slate-500">
+                <h3 class="text-lg font-bold text-slate-900" data-i18n="admin_prompt_title">Personnalisation des Instructions de l'Examinateur IA</h3>
+                <p class="text-xs text-slate-500" data-i18n="admin_prompt_desc">
                     Ces instructions guident le comportement conversationnel, la politesse et la sévérité de l'examinateur IA pour les épreuves orales.
                 </p>
             </div>
 
             <div class="space-y-4">
                 <div class="space-y-1">
-                    <label class="text-xs font-bold text-slate-700">Consigne Système (System Prompt) :</label>
+                    <label class="text-xs font-bold text-slate-700" data-i18n="admin_prompt_label">Consigne Système (System Prompt) :</label>
                     <textarea id="setting-examiner-prompt" rows="8" class="w-full p-4 text-xs font-mono rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 text-slate-800 leading-relaxed"></textarea>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="space-y-1">
-                        <label class="text-xs font-bold text-slate-700">Délai avant relance en cas de silence (secondes) :</label>
-                        <input type="number" id="setting-silence-seconds" value="15" class="w-full p-2.5 text-xs rounded-xl border border-slate-300">
+                        <label class="text-xs font-bold text-slate-700" data-i18n="admin_silence_label">Délai avant relance en cas de silence (secondes) :</label>
+                        <input type="number" id="setting-silence-seconds" value="25" class="w-full p-2.5 text-xs rounded-xl border border-slate-300">
                     </div>
                     <div class="space-y-1">
-                        <label class="text-xs font-bold text-slate-700">Clé API OpenAI (Optionnelle) :</label>
+                        <label class="text-xs font-bold text-slate-700" data-i18n="admin_openai_label">Clé API OpenAI (Optionnelle) :</label>
                         <input type="password" id="setting-openai-key" placeholder="sk-..." class="w-full p-2.5 text-xs rounded-xl border border-slate-300">
                     </div>
                 </div>
 
-                <button onclick="saveAdminSettings()" class="px-6 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl text-xs shadow transition">
+                <button onclick="saveAdminSettings()" class="px-6 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl text-xs shadow transition" data-i18n="admin_prompt_save">
                     Enregistrer les paramètres de l'IA
                 </button>
             </div>
