@@ -71,19 +71,35 @@ def was_session_replaced(request: Request) -> bool:
     res = verify_user_token(token)
     return bool(res and res.get("_session_replaced"))
 
+def is_strong_password(password: str) -> Tuple[bool, str]:
+    """Validates password has >=6 chars, 1 uppercase, 1 digit, and 1 special character (@#$!%*?&)."""
+    if len(password) < 6:
+        return False, "Le mot de passe doit contenir au moins 6 caractères. / Password must be at least 6 characters."
+    if not any(c.isupper() for c in password):
+        return False, "Le mot de passe doit contenir au moins une majuscule (A-Z). / Password must include at least 1 uppercase letter."
+    if not any(c.isdigit() for c in password):
+        return False, "Le mot de passe doit contenir au moins un chiffre (0-9). / Password must include at least 1 number."
+    if not any(c in "@#$!%*?&._-" for c in password):
+        return False, "Le mot de passe doit contenir au moins un caractère spécial (@, #, $, !, etc.). / Password must include at least 1 special symbol (@, #, $, !, etc.)."
+    return True, ""
+
 def register_student(name: str, email: str, password: str, target_nclc: int = 7) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
     """Creates a new student account and logs them in with a single-device session_id."""
     cleaned_name = name.strip()
     cleaned_email = email.strip().lower()
-    if not cleaned_name or not cleaned_email or len(password) < 4:
-        return False, "Veuillez remplir tous les champs (mot de passe min. 4 caractères).", None
+    if not cleaned_name or not cleaned_email:
+        return False, "Veuillez remplir tous les champs. / Please fill in all fields.", None
+
+    ok_pw, pw_msg = is_strong_password(password)
+    if not ok_pw:
+        return False, pw_msg, None
 
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("SELECT id FROM users WHERE LOWER(email) = ?", (cleaned_email,))
     if cursor.fetchone():
         conn.close()
-        return False, "Un compte existe déjà avec ce courriel. Veuillez vous connecter.", None
+        return False, "Un compte existe déjà avec ce courriel. / An account already exists with this email.", None
 
     session_id = uuid.uuid4().hex
     pw_hash = hash_password(password)
@@ -117,7 +133,7 @@ def authenticate_user(email_or_user: str, password: str) -> Optional[Dict[str, A
     valid = False
 
     if user["role"] == "teacher_admin":
-        if password == "gagan123" or (user.get("password_hash") and user["password_hash"] == hash_password(password)):
+        if password in ["Gagan@2026", "gagan123"] or (user.get("password_hash") and user["password_hash"] == hash_password(password)):
             valid = True
     else:
         if user.get("password_hash") and user["password_hash"] == hash_password(password):

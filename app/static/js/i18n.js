@@ -128,7 +128,26 @@ const translations = {
         reg_pw_label: "Mot de passe",
         reg_pw_placeholder: "Min. 4 car.",
         reg_nclc_label: "Objectif NCLC",
-        reg_btn_submit: "Créer mon compte étudiant"
+        reg_btn_submit: "Créer mon compte étudiant",
+        reg_pw_hint: "Min. 6 car., 1 Majuscule (A-Z), 1 Chiffre (0-9) et 1 Symbole (@, #, !)",
+        lp_badge: "TCF Canada • Préparation par Bonjour avec Gagan",
+        lp_h1_part1: "Votre parcours vers ",
+        lp_h1_spk: "l'oral",
+        lp_h1_wrt: "l'écrit",
+        lp_h1_and: " et les ",
+        lp_h1_mock: "examens blancs.",
+        lp_sub: "Une plateforme unique pour pratiquer de façon structurée, obtenir un feedback détaillé et suivre vos progrès TCF Canada.",
+        lp_pill_spk: "Expression Orale",
+        lp_pill_wrt: "Expression Écrite",
+        lp_pill_mock: "Examens Blancs",
+        lp_f1_t: "Entraînement structuré",
+        lp_f1_d: "Pratiquez les trois tâches d'expression orale et écrite.",
+        lp_f2_t: "Transformez les retours en progrès",
+        lp_f2_d: "Consultez des corrections détaillées après chaque essai.",
+        lp_f3_t: "Suivez votre progression",
+        lp_f3_d: "Visualisez votre historique et votre niveau NCLC.",
+        lp_secure_tag: "ACCÈS SÉCURISÉ APPRENANT",
+        lp_welcome: "Bon retour"
     },
     en: {
         // Navigation
@@ -257,7 +276,26 @@ const translations = {
         reg_pw_label: "Password",
         reg_pw_placeholder: "Min. 4 chars",
         reg_nclc_label: "Target NCLC",
-        reg_btn_submit: "Create Student Account"
+        reg_btn_submit: "Create Student Account",
+        reg_pw_hint: "Min. 6 chars, 1 Uppercase (A-Z), 1 Number (0-9) & 1 Symbol (@, #, !)",
+        lp_badge: "TCF Canada • Preparation by Bonjour avec Gagan",
+        lp_h1_part1: "Your path through ",
+        lp_h1_spk: "speaking",
+        lp_h1_wrt: "writing",
+        lp_h1_and: ", and ",
+        lp_h1_mock: "full mock tests.",
+        lp_sub: "One platform for structured practice, detailed feedback, progress tracking, and exam-style simulations.",
+        lp_pill_spk: "Speaking",
+        lp_pill_wrt: "Writing",
+        lp_pill_mock: "Mock tests",
+        lp_f1_t: "Train with structure",
+        lp_f1_d: "Practice all three speaking and writing tasks.",
+        lp_f2_t: "Turn feedback into progress",
+        lp_f2_d: "Review detailed guidance after every attempt.",
+        lp_f3_t: "See your momentum",
+        lp_f3_d: "Follow your practice history and readiness.",
+        lp_secure_tag: "SECURE LEARNER ACCESS",
+        lp_welcome: "Welcome back"
     }
 };
 

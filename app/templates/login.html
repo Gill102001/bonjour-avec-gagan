@@ -3,129 +3,227 @@
 {% block title %}Connexion & Inscription - Bonjour avec Gagan{% endblock %}
 
 {% block content %}
-<div class="min-h-[82vh] flex items-center justify-center px-4 sm:px-6 lg:px-8 py-6">
-    <div class="max-w-md w-full space-y-5 bg-white p-7 sm:p-9 rounded-3xl shadow-xl border border-slate-200">
-        
-        <!-- Header with Large HD Logo -->
-        <div class="text-center space-y-2.5">
-            <img src="/static/img/logo.jpg" alt="Bonjour avec Gagan" class="w-28 h-28 rounded-full object-cover mx-auto shadow-lg border-2 border-brand-900/15 hd-logo">
-            <h2 class="text-2xl font-black text-brand-900 tracking-tight">
-                Bonjour avec Gagan
-            </h2>
-            <p class="text-xs text-slate-500" data-i18n="login_page_subtitle">
-                Plateforme de préparation TCF Canada • Connectez-vous ou créez un compte étudiant
+<div class="min-h-[84vh] flex items-center justify-center px-4 sm:px-6 lg:px-8 py-8">
+    <div class="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+
+        <!-- LEFT COLUMN: Interactive Hero & Feature Cards (7 cols) -->
+        <div class="lg:col-span-7 space-y-6">
+            <div class="inline-flex items-center space-x-2.5 bg-white/90 backdrop-blur px-4 py-1.5 rounded-full border border-slate-200 shadow-xs text-xs font-semibold text-slate-700">
+                <img src="/static/img/logo.jpg" alt="" class="w-5 h-5 rounded-full object-cover hd-logo">
+                <span data-i18n="lp_badge">TCF Canada • Préparation par Bonjour avec Gagan</span>
+            </div>
+
+            <h1 class="text-4xl sm:text-5xl font-black tracking-tight text-brand-900 leading-[1.12]">
+                <span data-i18n="lp_h1_part1">Votre parcours vers </span><span class="text-canadian-600" data-i18n="lp_h1_spk">l'oral</span>, <span class="text-brand-700" data-i18n="lp_h1_wrt">l'écrit</span><span data-i18n="lp_h1_and"> et les </span><span class="text-brand-900" data-i18n="lp_h1_mock">examens blancs.</span>
+            </h1>
+
+            <p class="text-base text-slate-600 leading-relaxed max-w-xl" data-i18n="lp_sub">
+                Une plateforme unique pour pratiquer de façon structurée, obtenir un feedback détaillé et suivre vos progrès TCF Canada.
             </p>
+
+            <!-- 3 Interactive Pills -->
+            <div class="flex flex-wrap gap-2.5">
+                <span class="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-xs text-xs font-bold text-slate-700">
+                    <i data-lucide="mic" class="w-3.5 h-3.5 text-canadian-600"></i>
+                    <span data-i18n="lp_pill_spk">Expression Orale</span>
+                </span>
+                <span class="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-xs text-xs font-bold text-slate-700">
+                    <i data-lucide="pen-tool" class="w-3.5 h-3.5 text-brand-600"></i>
+                    <span data-i18n="lp_pill_wrt">Expression Écrite</span>
+                </span>
+                <span class="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-xs text-xs font-bold text-slate-700">
+                    <i data-lucide="file-check-2" class="w-3.5 h-3.5 text-emerald-600"></i>
+                    <span data-i18n="lp_pill_mock">Examens Blancs</span>
+                </span>
+            </div>
+
+            <!-- 3 Feature Cards -->
+            <div class="space-y-3 pt-2 max-w-xl">
+                <div class="bg-white/90 backdrop-blur rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center space-x-4 hover:shadow-md transition">
+                    <div class="w-10 h-10 rounded-xl bg-blue-50 text-brand-700 flex items-center justify-center shrink-0">
+                        <i data-lucide="audio-waveform" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="text-sm font-bold text-slate-900" data-i18n="lp_f1_t">Entraînement structuré</div>
+                        <div class="text-xs text-slate-500" data-i18n="lp_f1_d">Pratiquez les trois tâches d'expression orale et écrite.</div>
+                    </div>
+                </div>
+
+                <div class="bg-white/90 backdrop-blur rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center space-x-4 hover:shadow-md transition">
+                    <div class="w-10 h-10 rounded-xl bg-red-50 text-canadian-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="text-sm font-bold text-slate-900" data-i18n="lp_f2_t">Transformez les retours en progrès</div>
+                        <div class="text-xs text-slate-500" data-i18n="lp_f2_d">Consultez des corrections détaillées après chaque essai.</div>
+                    </div>
+                </div>
+
+                <div class="bg-white/90 backdrop-blur rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center space-x-4 hover:shadow-md transition">
+                    <div class="w-10 h-10 rounded-xl bg-slate-100 text-brand-900 flex items-center justify-center shrink-0">
+                        <i data-lucide="trending-up" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="text-sm font-bold text-slate-900" data-i18n="lp_f3_t">Suivez votre progression</div>
+                        <div class="text-xs text-slate-500" data-i18n="lp_f3_d">Visualisez votre historique et votre niveau NCLC.</div>
+                    </div>
+                </div>
+            </div>
         </div>
 
-        <!-- Tabs: Sign In vs Create Account -->
-        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold">
-            <button type="button" id="tab-btn-login" onclick="switchAuthTab('login')" data-i18n="tab_signin"
-                class="py-2.5 rounded-lg transition {{ 'bg-white text-brand-900 shadow-sm' if active_tab != 'register' else 'text-slate-500 hover:text-slate-800' }}">
-                Connexion
-            </button>
-            <button type="button" id="tab-btn-register" onclick="switchAuthTab('register')" data-i18n="tab_signup"
-                class="py-2.5 rounded-lg transition {{ 'bg-white text-brand-900 shadow-sm' if active_tab == 'register' else 'text-slate-500 hover:text-slate-800' }}">
-                Créer un compte
-            </button>
+        <!-- RIGHT COLUMN: Elevated Login / Signup Card (5 cols) -->
+        <div class="lg:col-span-5">
+            <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+                <!-- Top Navy/Crimson Accent Bar -->
+                <div class="h-1.5 w-full bg-gradient-to-r from-brand-900 via-brand-600 to-canadian-600"></div>
+
+                <div class="p-7 sm:p-8 space-y-5">
+                    <!-- Badge + Welcome -->
+                    <div class="space-y-2">
+                        <div class="inline-flex items-center space-x-1.5 text-[10px] font-extrabold uppercase tracking-wider text-brand-800 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-100">
+                            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-brand-700"></i>
+                            <span data-i18n="lp_secure_tag">ACCÈS SÉCURISÉ APPRENANT</span>
+                        </div>
+                        <h2 class="text-2xl font-black text-brand-900 tracking-tight" data-i18n="lp_welcome">
+                            Bon retour
+                        </h2>
+                        <p class="text-xs text-slate-500" data-i18n="login_page_subtitle">
+                            Plateforme de préparation TCF Canada • Connectez-vous ou créez un compte étudiant
+                        </p>
+                    </div>
+
+                    <!-- Tabs: Sign In vs Create Account -->
+                    <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold">
+                        <button type="button" id="tab-btn-login" onclick="switchAuthTab('login')" data-i18n="tab_signin"
+                            class="py-2 rounded-lg transition {{ 'bg-white text-brand-900 shadow-sm' if active_tab != 'register' else 'text-slate-500 hover:text-slate-800' }}">
+                            Connexion
+                        </button>
+                        <button type="button" id="tab-btn-register" onclick="switchAuthTab('register')" data-i18n="tab_signup"
+                            class="py-2 rounded-lg transition {{ 'bg-white text-brand-900 shadow-sm' if active_tab == 'register' else 'text-slate-500 hover:text-slate-800' }}">
+                            Créer un compte
+                        </button>
+                    </div>
+
+                    <!-- Error Alert -->
+                    {% if error %}
+                    <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-semibold flex items-start space-x-2">
+                        <i data-lucide="alert-circle" class="w-4 h-4 text-red-600 shrink-0 mt-0.5"></i>
+                        <span>{{ error }}</span>
+                    </div>
+                    {% endif %}
+
+                    <!-- TAB 1: SIGN IN FORM -->
+                    <form id="form-login" method="POST" action="/login" class="space-y-4 text-xs {{ 'hidden' if active_tab == 'register' else '' }}">
+                        <input type="hidden" name="next" value="{{ next_url or '/' }}">
+
+                        <div class="space-y-1.5">
+                            <label for="email" class="font-bold text-slate-700 text-xs" data-i18n="login_email_label">
+                                Courriel (ou « admin »)
+                            </label>
+                            <div class="relative">
+                                <span class="absolute left-3.5 top-3 text-slate-400 font-bold">@</span>
+                                <input type="text" id="email" name="email" required placeholder="votre@email.com ou admin" data-i18n-placeholder="login_email_placeholder"
+                                    class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-300 focus:border-brand-700 focus:ring-2 focus:ring-brand-200 text-xs text-slate-800 font-medium">
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label for="password" class="font-bold text-slate-700 text-xs" data-i18n="login_password_label">
+                                Mot de passe
+                            </label>
+                            <div class="relative">
+                                <i data-lucide="key-round" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+                                <input type="password" id="password" name="password" required placeholder="••••••••"
+                                    class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 focus:border-brand-700 focus:ring-2 focus:ring-brand-200 text-xs text-slate-800 font-medium">
+                                <button type="button" onclick="togglePwVisibility('password')" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-700">
+                                    <i data-lucide="eye" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Single-Device Security Notice -->
+                        <div class="p-2.5 rounded-xl bg-amber-50/80 border border-amber-200 text-[11px] text-amber-900 flex items-start space-x-2">
+                            <i data-lucide="smartphone" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                            <span data-i18n="login_single_device">Sécurité : 1 seul appareil actif par compte (Téléphone, PC ou Laptop). Une nouvelle connexion déconnecte l'appareil précédent.</span>
+                        </div>
+
+                        <!-- Admin Credentials Info -->
+                        <div class="p-2.5 bg-blue-50/70 border border-blue-100 rounded-xl text-[11px] text-slate-600 space-y-0.5">
+                            <div class="font-bold text-brand-900 flex items-center space-x-1">
+                                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-brand-600"></i>
+                                <span data-i18n="login_admin_box_title">Accès Enseignant (Gagandeep Kaur) :</span>
+                            </div>
+                            <div class="font-mono text-slate-700">
+                                <span data-i18n="login_admin_id_label">ID :</span> <span class="font-bold text-brand-700">admin</span> <span data-i18n="login_admin_or">ou</span> <span class="font-bold text-brand-700">gagan@bonjouravecgagan.com</span><br>
+                                <span data-i18n="login_admin_pw_label">Mot de passe :</span> <span class="font-bold text-brand-700">Gagan@2026</span>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full py-3 bg-brand-900 hover:bg-brand-800 text-white font-bold rounded-xl shadow-md transition flex items-center justify-center space-x-2 text-xs">
+                            <i data-lucide="log-in" class="w-4 h-4"></i>
+                            <span data-i18n="login_btn_submit">Se Connecter</span>
+                        </button>
+                    </form>
+
+                    <!-- TAB 2: CREATE STUDENT ACCOUNT FORM -->
+                    <form id="form-register" method="POST" action="/register" class="space-y-3.5 text-xs {{ '' if active_tab == 'register' else 'hidden' }}">
+                        <div class="space-y-1">
+                            <label for="reg-name" class="font-bold text-slate-700 text-xs" data-i18n="reg_name_label">
+                                Nom complet
+                            </label>
+                            <input type="text" id="reg-name" name="name" required placeholder="Ex : Simranjeet Kaur" data-i18n-placeholder="reg_name_placeholder"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-brand-700 focus:ring-2 focus:ring-brand-200 text-xs text-slate-800 font-medium">
+                        </div>
+
+                        <div class="space-y-1">
+                            <label for="reg-email" class="font-bold text-slate-700 text-xs" data-i18n="reg_email_label">
+                                Courriel
+                            </label>
+                            <input type="email" id="reg-email" name="email" required placeholder="etudiant@exemple.com" data-i18n-placeholder="reg_email_placeholder"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-brand-700 focus:ring-2 focus:ring-brand-200 text-xs text-slate-800 font-medium">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="space-y-1">
+                                <label for="reg-password" class="font-bold text-slate-700 text-xs" data-i18n="reg_pw_label">
+                                    Mot de passe
+                                </label>
+                                <div class="relative">
+                                    <input type="password" id="reg-password" name="password" required minlength="6"
+                                        pattern="(?=.*[A-Z])(?=.*\d)(?=.*[@#$!%*?&._\-]).{6,}"
+                                        placeholder="Ex: Kaur@123"
+                                        class="w-full px-3.5 py-2.5 pr-8 rounded-xl border border-slate-300 focus:border-brand-700 focus:ring-2 focus:ring-brand-200 text-xs text-slate-800 font-medium">
+                                    <button type="button" onclick="togglePwVisibility('reg-password')" class="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-700">
+                                        <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="space-y-1">
+                                <label for="reg-nclc" class="font-bold text-slate-700 text-xs" data-i18n="reg_nclc_label">
+                                    Objectif NCLC
+                                </label>
+                                <select id="reg-nclc" name="target_nclc" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-800 bg-white">
+                                    <option value="5">NCLC 5 (B1)</option>
+                                    <option value="6">NCLC 6 (B1+)</option>
+                                    <option value="7" selected>NCLC 7+ (B2)</option>
+                                    <option value="8">NCLC 8+ (B2+)</option>
+                                    <option value="9">NCLC 9+ (C1)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="text-[11px] text-slate-500 bg-slate-50 p-2 rounded-lg border border-slate-200" data-i18n="reg_pw_hint">
+                            Min. 6 car., 1 Majuscule (A-Z), 1 Chiffre (0-9) et 1 Symbole (@, #, !)
+                        </div>
+
+                        <button type="submit" class="w-full py-3 bg-canadian-600 hover:bg-canadian-700 text-white font-bold rounded-xl shadow-md transition flex items-center justify-center space-x-2 text-xs">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                            <span data-i18n="reg_btn_submit">Créer mon compte étudiant</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
         </div>
-
-        <!-- Error Alert -->
-        {% if error %}
-        <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-semibold flex items-start space-x-2">
-            <i data-lucide="alert-circle" class="w-4 h-4 text-red-600 shrink-0 mt-0.5"></i>
-            <span>{{ error }}</span>
-        </div>
-        {% endif %}
-
-        <!-- TAB 1: SIGN IN FORM (Students & Admin) -->
-        <form id="form-login" method="POST" action="/login" class="space-y-4 text-xs {{ 'hidden' if active_tab == 'register' else '' }}">
-            <input type="hidden" name="next" value="{{ next_url or '/' }}">
-
-            <div class="space-y-1.5">
-                <label for="email" class="font-bold text-slate-700 uppercase tracking-wider text-[11px]" data-i18n="login_email_label">
-                    Courriel (ou « admin »)
-                </label>
-                <input type="text" id="email" name="email" required placeholder="votre@email.com ou admin" data-i18n-placeholder="login_email_placeholder"
-                    class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-200 text-xs text-slate-800 font-medium">
-            </div>
-
-            <div class="space-y-1.5">
-                <label for="password" class="font-bold text-slate-700 uppercase tracking-wider text-[11px]" data-i18n="login_password_label">
-                    Mot de passe
-                </label>
-                <input type="password" id="password" name="password" required placeholder="••••••••"
-                    class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-200 text-xs text-slate-800 font-medium">
-            </div>
-
-            <!-- Single-Device Security Notice -->
-            <div class="p-3 rounded-xl bg-amber-50/80 border border-amber-200 text-[11px] text-amber-900 flex items-start space-x-2">
-                <i data-lucide="smartphone" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
-                <span data-i18n="login_single_device">Sécurité : 1 seul appareil actif par compte (Téléphone, PC ou Laptop). Une nouvelle connexion déconnecte l'appareil précédent.</span>
-            </div>
-
-            <!-- Admin Credentials Info -->
-            <div class="p-3 bg-blue-50/70 border border-blue-100 rounded-xl text-[11px] text-slate-600 space-y-1">
-                <div class="font-bold text-brand-900 flex items-center space-x-1">
-                    <i data-lucide="shield-check" class="w-3.5 h-3.5 text-brand-600"></i>
-                    <span data-i18n="login_admin_box_title">Accès Enseignant (Gagandeep Kaur) :</span>
-                </div>
-                <div class="font-mono text-slate-700">
-                    <span data-i18n="login_admin_id_label">ID :</span> <span class="font-bold text-brand-700">admin</span> <span data-i18n="login_admin_or">ou</span> <span class="font-bold text-brand-700">gagan@bonjouravecgagan.com</span><br>
-                    <span data-i18n="login_admin_pw_label">Mot de passe :</span> <span class="font-bold text-brand-700">gagan123</span>
-                </div>
-            </div>
-
-            <button type="submit" class="w-full py-3.5 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-xl shadow-md transition flex items-center justify-center space-x-2 text-xs">
-                <i data-lucide="log-in" class="w-4 h-4"></i>
-                <span data-i18n="login_btn_submit">Se Connecter</span>
-            </button>
-        </form>
-
-        <!-- TAB 2: CREATE STUDENT ACCOUNT FORM -->
-        <form id="form-register" method="POST" action="/register" class="space-y-4 text-xs {{ '' if active_tab == 'register' else 'hidden' }}">
-            <div class="space-y-1.5">
-                <label for="reg-name" class="font-bold text-slate-700 uppercase tracking-wider text-[11px]" data-i18n="reg_name_label">
-                    Nom complet
-                </label>
-                <input type="text" id="reg-name" name="name" required placeholder="Ex : Simranjeet Kaur" data-i18n-placeholder="reg_name_placeholder"
-                    class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-200 text-xs text-slate-800 font-medium">
-            </div>
-
-            <div class="space-y-1.5">
-                <label for="reg-email" class="font-bold text-slate-700 uppercase tracking-wider text-[11px]" data-i18n="reg_email_label">
-                    Courriel
-                </label>
-                <input type="email" id="reg-email" name="email" required placeholder="etudiant@exemple.com" data-i18n-placeholder="reg_email_placeholder"
-                    class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-200 text-xs text-slate-800 font-medium">
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-                <div class="space-y-1.5">
-                    <label for="reg-password" class="font-bold text-slate-700 uppercase tracking-wider text-[11px]" data-i18n="reg_pw_label">
-                        Mot de passe
-                    </label>
-                    <input type="password" id="reg-password" name="password" required minlength="4" placeholder="Min. 4 car." data-i18n-placeholder="reg_pw_placeholder"
-                        class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-brand-600 focus:ring-2 focus:ring-brand-200 text-xs text-slate-800 font-medium">
-                </div>
-                <div class="space-y-1.5">
-                    <label for="reg-nclc" class="font-bold text-slate-700 uppercase tracking-wider text-[11px]" data-i18n="reg_nclc_label">
-                        Objectif NCLC
-                    </label>
-                    <select id="reg-nclc" name="target_nclc" class="w-full px-3 py-3 rounded-xl border border-slate-300 text-xs font-bold text-slate-800 bg-white">
-                        <option value="5">NCLC 5 (B1)</option>
-                        <option value="6">NCLC 6 (B1+)</option>
-                        <option value="7" selected>NCLC 7+ (B2)</option>
-                        <option value="8">NCLC 8+ (B2+)</option>
-                        <option value="9">NCLC 9+ (C1)</option>
-                    </select>
-                </div>
-            </div>
-
-            <button type="submit" class="w-full py-3.5 bg-canadian-600 hover:bg-canadian-700 text-white font-bold rounded-xl shadow-md transition flex items-center justify-center space-x-2 text-xs">
-                <i data-lucide="user-plus" class="w-4 h-4"></i>
-                <span data-i18n="reg_btn_submit">Créer mon compte étudiant</span>
-            </button>
-        </form>
 
     </div>
 </div>
@@ -140,14 +238,19 @@
         if (tab === 'register') {
             loginForm.classList.add('hidden');
             regForm.classList.remove('hidden');
-            btnReg.className = "py-2.5 rounded-lg transition bg-white text-brand-900 shadow-sm";
-            btnLogin.className = "py-2.5 rounded-lg transition text-slate-500 hover:text-slate-800";
+            btnReg.className = "py-2 rounded-lg transition bg-white text-brand-900 shadow-sm";
+            btnLogin.className = "py-2 rounded-lg transition text-slate-500 hover:text-slate-800";
         } else {
             regForm.classList.add('hidden');
             loginForm.classList.remove('hidden');
-            btnLogin.className = "py-2.5 rounded-lg transition bg-white text-brand-900 shadow-sm";
-            btnReg.className = "py-2.5 rounded-lg transition text-slate-500 hover:text-slate-800";
+            btnLogin.className = "py-2 rounded-lg transition bg-white text-brand-900 shadow-sm";
+            btnReg.className = "py-2 rounded-lg transition text-slate-500 hover:text-slate-800";
         }
+    }
+
+    function togglePwVisibility(inputId) {
+        const inp = document.getElementById(inputId);
+        inp.type = inp.type === 'password' ? 'text' : 'password';
     }
 </script>
 {% endblock %}
