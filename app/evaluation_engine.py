@@ -1,16 +1,24 @@
+import os
 import re
+import json
 import html
+import requests
 from typing import Dict, Any, List, Tuple
 
 CONNECTORS_BASIC = [
-    "d'abord", "ensuite", "puis", "enfin", "donc", "mais", "parce que", "aussi", "et", "ou"
+    "d'abord", "ensuite", "puis", "enfin", "donc", "mais", "parce que", "aussi", "et", "ou", "alors"
 ]
 
 CONNECTORS_ADVANCED = [
-    "tout d'abord", "premièrement", "de plus", "en outre", "d'ailleurs", "par ailleurs",
+    "tout d'abord", "premièrement", "deuxièmement", "de plus", "en outre", "d'ailleurs", "par ailleurs",
     "cependant", "néanmoins", "toutefois", "en revanche", "par conséquent", "ainsi",
-    "c'est pourquoi", "en effet", "à mon avis", "selon moi", "en ce qui me concerne",
-    "afin de", "pour conclure", "en conclusion", "bien que", "malgré"
+    "c'est pourquoi", "en effet", "à mon avis", "selon moi", "d'après moi", "en ce qui me concerne",
+    "afin de", "pour conclure", "en conclusion", "bien que", "malgré", "tandis que", "quant à"
+]
+
+ENGLISH_INTRUSION_WORDS = [
+    "the", "and", "because", "actually", "really", "very", "good", "bad", "my", "is", "are",
+    "work", "job", "office", "family", "hobbies", "future", "please", "sorry", "thank", "yes", "no"
 ]
 
 # Pattern: (regex, category, correction, explanation_fr, explanation_en)
@@ -18,12 +26,36 @@ COMMON_FRENCH_ERROR_RULES: List[Tuple[str, str, str, str, str]] = [
     (r"\bje suis habiter\b", "grammaire", "j'habite",
      "Ne pas utiliser l'auxiliaire « être » avec un verbe au présent.",
      "Do not use the auxiliary 'être' with a present-tense verb."),
+    (r"\bje suis vivre\b", "grammaire", "je vis",
+     "Utilisez directement le présent « je vis » sans l'auxiliaire « être ».",
+     "Use the present tense 'je vis' directly without 'être'."),
+    (r"\bje suis travailler\b", "grammaire", "je travaille",
+     "Ne pas utiliser « être » devant un verbe à l'infinitif au présent.",
+     "Do not place 'être' before an infinitive to express present tense."),
+    (r"\bje aime\b", "grammaire", "j'aime",
+     "Élision obligatoire devant une voyelle : « j'aime ».",
+     "Mandatory elision before a vowel: 'j'aime'."),
+    (r"\bje habite\b", "grammaire", "j'habite",
+     "Élision obligatoire devant un h muet : « j'habite ».",
+     "Mandatory elision before silent h: 'j'habite'."),
+    (r"\bmon nom est\b", "lexique", "je m'appelle",
+     "En français naturel, on dit « je m'appelle » plutôt que « mon nom est ».",
+     "In natural French, say 'je m'appelle' rather than translating 'my name is'."),
     (r"\bj'ai habité\b(?=.*(?:actuellement|maintenant|en ce moment))", "grammaire", "j'habite",
      "Utilisez le présent pour une situation actuelle.",
      "Use the present tense for a current living situation."),
+    (r"\b(?:à|en)\s+Canada\b", "grammaire", "au Canada",
+     "« Canada » est un pays masculin : on utilise la préposition « au Canada ».",
+     "'Canada' is a masculine country: use 'au Canada'."),
+    (r"\b(?:en|dans)\s+(?:Montréal|Toronto|Vancouver|Québec|Ottawa|Brampton|Timmins|Inde)\b", "grammaire", "à (ville) / en Inde",
+     "Devant une ville, on utilise « à » (à Montréal, à Toronto). Devant un pays féminin, « en » (en Inde).",
+     "Use 'à' before cities (à Montréal) and 'en' before feminine countries (en Inde)."),
     (r"\bmon travail est beaucoup intéressant\b", "grammaire", "mon travail est très intéressant",
      "« Beaucoup » ne modifie pas directement un adjectif qualificatif ; utilisez « très ».",
      "'Beaucoup' cannot directly modify an adjective; use 'très'."),
+    (r"\bbeaucoup\s+(?:bon|bien|important|difficile|facile|intéressant)\b", "grammaire", "très ...",
+     "Utilisez « très » (et non « beaucoup ») devant un adjectif ou adverbe.",
+     "Use 'très' (not 'beaucoup') before an adjective or adverb."),
     (r"\bj'aimeraos\b", "grammaire", "j'aimerais",
      "Le conditionnel présent de « aimer » s'écrit « j'aimerais ».",
      "The conditional present of 'aimer' is spelled 'j'aimerais'."),
@@ -60,33 +92,36 @@ COMMON_FRENCH_ERROR_RULES: List[Tuple[str, str, str, str, str]] = [
     (r"\bj'ai allé\b", "grammaire", "je suis allé(e)",
      "Le verbe « aller » se conjugue avec l'auxiliaire « être » au passé composé.",
      "The verb 'aller' takes the auxiliary 'être' in the passé composé."),
+    (r"\bj'ai venu\b", "grammaire", "je suis venu(e)",
+     "Le verbe « venir » se conjugue avec « être » au passé composé.",
+     "The verb 'venir' takes 'être' in the passé composé."),
     (r"\brepas faites maison\b", "grammaire", "repas faits maison",
      "Le participe passé s'accorde avec « repas » (masculin pluriel) → « faits ».",
      "The past participle agrees with 'repas' (masculine plural) → 'faits'."),
     (r"\bje visiterai à\b", "grammaire", "je visiterai",
      "Le verbe « visiter » est transitif direct (sans préposition « à »).",
      "The verb 'visiter' is directly transitive (no 'à')."),
-    (r"\b(?:euh,?\s*){2,}", "grammaire", "",
-     "Les hésitations répétées (« euh ») nuisent à la fluidité du discours.",
+    (r"\b(?:euh|uh|um)[,\s]+(?:euh|uh|um)\b", "grammaire", "",
+     "Les hésitations répétées (« euh ») perturbent la fluidité du discours.",
      "Repeated hesitation fillers ('euh') disrupt spoken fluency."),
 ]
 
 
 def calculate_nclc(score_out_of_20: float) -> Tuple[int, str]:
-    """Official TCF Canada / NCLC Equivalence Chart."""
-    if score_out_of_20 < 4:
+    """Strict Official TCF Canada / NCLC Equivalence Chart aligned with FEI & Aims benchmark."""
+    if score_out_of_20 < 4.0:
         return (2, "A1")
-    elif score_out_of_20 < 6:
+    elif score_out_of_20 < 6.0:
         return (4, "A2")
-    elif score_out_of_20 < 8:
+    elif score_out_of_20 < 8.0:
         return (5, "B1")
-    elif score_out_of_20 < 10:
+    elif score_out_of_20 < 10.0:
         return (6, "B1+")
-    elif score_out_of_20 < 12:
+    elif score_out_of_20 < 12.0:
         return (7, "B2")
-    elif score_out_of_20 < 15:
+    elif score_out_of_20 < 15.0:
         return (8, "B2+")
-    elif score_out_of_20 < 18:
+    elif score_out_of_20 < 18.0:
         return (9, "C1")
     else:
         return (10, "C2")
@@ -94,7 +129,7 @@ def calculate_nclc(score_out_of_20: float) -> Tuple[int, str]:
 
 def _analyze_text_errors(text: str) -> Tuple[List[Dict[str, str]], str, str, str]:
     """
-    Finds confirmed errors in a candidate text and returns:
+    Finds confirmed French errors & English intrusions in candidate text and returns:
     (errors_list, corrected_text, highlighted_original_html, highlighted_corrected_html)
     """
     errors: List[Dict[str, str]] = []
@@ -103,7 +138,6 @@ def _analyze_text_errors(text: str) -> Tuple[List[Dict[str, str]], str, str, str
     for pattern, category, correction, exp_fr, exp_en in COMMON_FRENCH_ERROR_RULES:
         for m in re.finditer(pattern, text, re.IGNORECASE):
             orig = m.group(0)
-            # Avoid duplicate overlapping matches
             if any(not (m.end() <= s or m.start() >= e) for s, e, _, _ in matches_to_highlight):
                 continue
             matches_to_highlight.append((m.start(), m.end(), orig, correction))
@@ -115,6 +149,23 @@ def _analyze_text_errors(text: str) -> Tuple[List[Dict[str, str]], str, str, str
                 "explanation_fr": exp_fr,
                 "explanation_en": exp_en,
                 "rule": category.capitalize()
+            })
+
+    # Detect non-French / English words mixed into candidate's French
+    for eng in ENGLISH_INTRUSION_WORDS:
+        for m in re.finditer(rf"\b{eng}\b", text, re.IGNORECASE):
+            if any(not (m.end() <= s or m.start() >= e) for s, e, _, _ in matches_to_highlight):
+                continue
+            orig = m.group(0)
+            matches_to_highlight.append((m.start(), m.end(), orig, "(en français)"))
+            errors.append({
+                "category": "lexique",
+                "original": orig,
+                "correction": "(traduire en français / use French)",
+                "explanation": f"Mot anglais « {orig} » utilisé dans une épreuve de français. — English word '{orig}' used in a French exam.",
+                "explanation_fr": f"Mot anglais « {orig} » utilisé dans une épreuve de français.",
+                "explanation_en": f"English word '{orig}' used in a French exam.",
+                "rule": "Lexique"
             })
 
     matches_to_highlight.sort(key=lambda x: x[0])
@@ -133,11 +184,16 @@ def _analyze_text_errors(text: str) -> Tuple[List[Dict[str, str]], str, str, str
         orig_html_parts.append(
             f'<span class="bg-red-200/80 text-red-900 px-1 rounded font-semibold">{html.escape(orig)}</span>'
         )
-        if corr:
+        if corr and not corr.startswith("("):
             corr_html_parts.append(
                 f'<span class="bg-emerald-200/80 text-emerald-900 px-1 rounded font-semibold">{html.escape(corr)}</span>'
             )
             corr_text_parts.append(corr)
+        elif corr.startswith("("):
+            corr_html_parts.append(
+                f'<span class="bg-amber-200/80 text-amber-900 px-1 rounded font-semibold">{html.escape(corr)}</span>'
+            )
+            corr_text_parts.append(orig)
 
         last_idx = end
 
@@ -156,12 +212,30 @@ def _analyze_text_errors(text: str) -> Tuple[List[Dict[str, str]], str, str, str
 
 def _rating_label(score_5: float, kind: str) -> str:
     if kind == "fluency":
-        return "fluid" if score_5 >= 4.0 else ("hesitant" if score_5 >= 2.5 else "fragmented")
+        return "fluid" if score_5 >= 3.8 else ("hesitant" if score_5 >= 2.5 else "fragmented")
     if kind == "coherence":
-        return "strong" if score_5 >= 4.0 else ("adequate" if score_5 >= 2.5 else "limited")
+        return "strong" if score_5 >= 3.8 else ("adequate" if score_5 >= 2.5 else "limited")
     if kind == "grammar":
-        return "high" if score_5 >= 4.0 else ("moderate" if score_5 >= 2.5 else "limited")
-    return "rich" if score_5 >= 4.0 else ("adequate" if score_5 >= 2.5 else "basic")
+        return "high" if score_5 >= 3.8 else ("moderate" if score_5 >= 2.5 else "limited")
+    return "rich" if score_5 >= 3.8 else ("adequate" if score_5 >= 2.5 else "basic")
+
+
+def _count_b2_markers(text_lower: str) -> int:
+    """Counts genuine B2+ linguistic markers (advanced connectors, subjunctive, conditional, relative clauses)."""
+    markers = 0
+    if any(c in text_lower for c in CONNECTORS_ADVANCED):
+        markers += 1
+    if re.search(r"\b(cependant|néanmoins|toutefois|en revanche|par conséquent|bien que|malgré)\b", text_lower):
+        markers += 1
+    if re.search(r"\b(soit|fasse|puisse|faille|aille|sache)\b", text_lower):
+        markers += 1
+    if re.search(r"\b(j'aimerais|je voudrais|je souhaiterais|il faudrait|ce serait|pourrait|devrait)\b", text_lower):
+        markers += 1
+    if re.search(r"\b(dont|lequel|laquelle|lesquels|afin de|pour que)\b", text_lower):
+        markers += 1
+    if re.search(r"\b(par exemple|à titre d'exemple|notamment)\b", text_lower):
+        markers += 1
+    return markers
 
 
 def evaluate_writing_submission(
@@ -171,50 +245,105 @@ def evaluate_writing_submission(
     max_words: int,
     scenario: str = ""
 ) -> Dict[str, Any]:
-    """Evaluates written French according to TCF Canada Expression Écrite grid & Aims-style report."""
+    """Strict TCF Canada Expression Écrite grading."""
     words = [w for w in re.findall(r"\b[\w'’À-ÿ\-]+\b", text.strip())]
     word_count = len(words)
     sentences = [s for s in re.split(r"[.!?]+", text.strip()) if s.strip()]
     sentence_count = len(sentences)
     text_lower = text.lower()
+    insufficient = word_count < 18
 
     basic_conn_count = sum(1 for c in CONNECTORS_BASIC if re.search(rf"\b{re.escape(c)}\b", text_lower))
     adv_conn_count = sum(1 for c in CONNECTORS_ADVANCED if c in text_lower)
     complex_structures = len(re.findall(r"\b(qui|que|dont|où|afin de|bien que|si\s+\w+|parce que|lorsque)\b", text_lower))
+    b2_markers = _count_b2_markers(text_lower)
+
+    unique_words = set(w.lower() for w in words)
+    long_words = [w for w in unique_words if len(w) >= 7]
+    lexical_ratio = len(unique_words) / max(1, word_count)
 
     errors, corrected_text, orig_html, corr_html = _analyze_text_errors(text)
 
-    # 4 Criteria out of 5
-    if min_words > 0 and word_count < min_words:
-        task_app = max(1.5, round(4.0 * (word_count / min_words), 1))
+    # 1. Task Appropriateness (/5) — strict word-length gate
+    if insufficient:
+        task_app = 0.5
+    elif min_words > 0 and word_count < min_words:
+        ratio = word_count / min_words
+        task_app = round(max(1.0, min(3.0, ratio * 3.0)), 1)
     elif max_words > 0 and word_count > (max_words + 25):
-        task_app = 3.5
+        task_app = 3.2
     else:
-        task_app = 4.5 if word_count >= min_words else 3.0
+        task_app = 4.2 if sentence_count >= 5 else 3.5
 
-    linguistic_mastery = round(max(1.0, min(5.0, 4.5 - (len(errors) * 0.5))), 1)
-    coherence_struct = round(min(5.0, 2.0 + (adv_conn_count * 0.6) + (basic_conn_count * 0.2)), 1)
-    written_fluency = round(min(5.0, 2.0 + (complex_structures * 0.5) + (0.5 if sentence_count >= 4 else 0)), 1)
+    # 2. Linguistic Mastery (/5) — earned from A2 baseline (1.5), NOT 4.5 default
+    ling_earned = 1.5
+    if word_count >= 45:
+        ling_earned += 0.5
+    if len(long_words) >= 6 and lexical_ratio >= 0.55:
+        ling_earned += 0.8
+    elif len(long_words) >= 3:
+        ling_earned += 0.4
+    ling_earned += min(1.4, b2_markers * 0.35)
+    ling_earned -= len(errors) * 0.45
+    linguistic_mastery = round(max(1.0, min(5.0, ling_earned)), 1)
 
-    raw_score = round(min(20.0, max(2.0, task_app + linguistic_mastery + coherence_struct + written_fluency)), 1)
+    # 3. Coherence & Structure (/5) — earned from connectors & paragraphs
+    coh_earned = 1.0
+    coh_earned += min(1.2, basic_conn_count * 0.3)
+    coh_earned += min(1.8, adv_conn_count * 0.6)
+    if sentence_count >= 5:
+        coh_earned += 0.6
+    elif sentence_count >= 3:
+        coh_earned += 0.3
+    coherence_struct = round(max(1.0, min(5.0, coh_earned)), 1)
+
+    # 4. Written Fluency (/5)
+    avg_sent_len = word_count / max(1, sentence_count)
+    flu_earned = 1.2
+    if avg_sent_len >= 12:
+        flu_earned += 1.2
+    elif avg_sent_len >= 8:
+        flu_earned += 0.7
+    flu_earned += min(1.6, complex_structures * 0.4)
+    flu_earned -= len(errors) * 0.2
+    written_fluency = round(max(1.0, min(5.0, flu_earned)), 1)
+
+    raw_score = round(min(20.0, max(1.0, task_app + linguistic_mastery + coherence_struct + written_fluency)), 1)
     final_score = raw_score
-    nclc, cefr = calculate_nclc(final_score)
 
-    insufficient = word_count < 15
+    # Strict Band Caps (matching official TCF / Aims rules)
+    cap_reason = "No ceiling applied"
+    if insufficient:
+        final_score = 0.0
+        cap_reason = "Insufficient evidence (< 18 words)"
+    elif min_words > 0 and word_count < int(min_words * 0.65):
+        final_score = min(final_score, 5.5)
+        cap_reason = f"A2 ceiling (<=5.5): word count {word_count} well below minimum {min_words}"
+    elif min_words > 0 and word_count < min_words:
+        final_score = min(final_score, 7.5)
+        cap_reason = f"B1 ceiling (<=7.5): word count {word_count} below minimum {min_words}"
+    elif b2_markers < 2:
+        final_score = min(final_score, 9.5)
+        cap_reason = f"B2 gate ceiling (<=9.5): only {b2_markers}/6 B2+ markers found"
+    elif len(errors) >= 5:
+        final_score = min(final_score, 10.0)
+        cap_reason = f"Error ceiling (<=10.0): {len(errors)} confirmed errors"
+
+    final_score = round(final_score, 1)
+    nclc, cefr = calculate_nclc(final_score) if not insufficient else (0, "Éléments insuffisants / Insufficient evidence")
 
     fr_feedback = (
         f"Éléments insuffisants : seulement {word_count} mot(s) rédigé(s)."
         if insufficient else
         f"Production de {word_count} mots ({sentence_count} phrases). "
-        f"{'Respect de la longueur demandée.' if min_words <= word_count <= (max_words or 999) else f'Attention à la consigne de longueur ({min_words}-{max_words} mots).'} "
-        f"{len(errors)} erreur(s) linguistique(s) identifiée(s) et {adv_conn_count} connecteur(s) avancé(s) relevé(s)."
+        f"{'Longueur conforme.' if word_count >= min_words else f'Longueur insuffisante (min. {min_words} mots).'} "
+        f"{len(errors)} erreur(s) relevée(s), {adv_conn_count} connecteur(s) avancé(s). Niveau estimé : {cefr} (NCLC {nclc})."
     )
     en_feedback = (
         f"Insufficient evidence: only {word_count} word(s) written."
         if insufficient else
-        f"The response is assessed at {cefr} (NCLC {nclc}) with {word_count} words across {sentence_count} sentences. "
-        f"Strengths: {'appropriate length and structure' if word_count >= min_words else 'clear attempt at task communication'}. "
-        f"Weaknesses: {len(errors)} grammatical/lexical error(s) detected and {adv_conn_count} advanced connector(s) used, justifying {final_score}/20."
+        f"Assessed at {cefr} (NCLC {nclc}, {final_score}/20) across {word_count} words and {sentence_count} sentences. "
+        f"B2 markers found: {b2_markers}/6; confirmed errors: {len(errors)}. {cap_reason}."
     )
 
     report_payload = {
@@ -242,7 +371,9 @@ def evaluate_writing_submission(
             "Sentences": sentence_count,
             "Basic connectors": basic_conn_count,
             "Advanced connectors": adv_conn_count,
-            "Complex structures": complex_structures
+            "Complex structures": complex_structures,
+            "B2+ markers": f"{b2_markers}/6",
+            "Calculation summary": f"Raw {raw_score}/20 → {cap_reason} → Final {final_score}/20"
         },
         "turns": [
             {
@@ -259,8 +390,8 @@ def evaluate_writing_submission(
         ],
         "french_summary": fr_feedback,
         "english_summary": en_feedback,
-        "next_exercise_fr": "Rédigez une nouvelle version en intégrant au moins 3 connecteurs avancés (cependant, par conséquent, afin de).",
-        "next_exercise_en": "Rewrite a version integrating at least 3 advanced connectors (cependant, par conséquent, afin de)."
+        "next_exercise_fr": "Rédigez une nouvelle version en développant vos phrases (12+ mots/phrase) avec au moins 3 connecteurs avancés.",
+        "next_exercise_en": "Rewrite a version developing longer sentences (12+ words/sentence) with at least 3 advanced connectors."
     }
 
     return {
@@ -283,14 +414,19 @@ def evaluate_speaking_transcript(
     task_number: int,
     duration_seconds: int = 120
 ) -> Dict[str, Any]:
-    """Evaluates speaking candidate turns according to Bonjour avec Gagan & TCF Canada criteria."""
+    """
+    Strict TCF Canada Expression Orale grading.
+    Prevents beginners from receiving inflated B2/C1 scores!
+    """
     student_turns_raw = [t for t in transcript if t.get("speaker") == "student"]
     full_student_text = " ".join(t.get("text", "") for t in student_turns_raw)
     words = [w for w in re.findall(r"\b[\w'’À-ÿ\-]+\b", full_student_text)]
     word_count = len(words)
-    insufficient = word_count < 10
+    turn_count = len(student_turns_raw)
+    avg_words_per_turn = word_count / max(1, turn_count)
+    full_lower = full_student_text.lower()
+    insufficient = word_count < 12
 
-    # Build turn-by-turn analysis pairing each student turn with preceding examiner turn
     turn_cards = []
     all_errors = []
     conversation_table = []
@@ -320,9 +456,9 @@ def evaluate_speaking_transcript(
             v_cnt = sum(1 for e in t_errors if e["category"] == "lexique")
             filler_cnt = len(re.findall(r"\b(euh|uh|um)\b", txt, re.IGNORECASE))
             t_words = len(re.findall(r"\b[\w'’À-ÿ\-]+\b", txt))
-            flu_pct = max(60, min(98, 94 - (filler_cnt * 4)))
-            acc_pct = max(55, min(98, 96 - (len(t_errors) * 5)))
-            pron_pct = max(65, min(96, 88 - (filler_cnt * 2)))
+            flu_pct = max(45, min(96, 85 + min(10, t_words // 6) - (filler_cnt * 5)))
+            acc_pct = max(40, min(96, 92 - (len(t_errors) * 8)))
+            pron_pct = max(55, min(95, 84 - (filler_cnt * 3) - (v_cnt * 4)))
 
             turn_cards.append({
                 "turn_number": turn_idx,
@@ -353,47 +489,126 @@ def evaluate_speaking_transcript(
                     "suggested_change": ""
                 })
 
-    # Compute criterion scores out of 5
-    wpm = (word_count / max(1, duration_seconds)) * 60
-    fluency_5 = 4.0 if 70 <= wpm <= 135 else (3.0 if wpm >= 40 else 2.0)
+    # Strict linguistic indicators
+    unique_words = set(w.lower() for w in words)
+    long_words = [w for w in unique_words if len(w) >= 7]
+    filler_total = len(re.findall(r"\b(euh|uh|um)\b", full_lower))
+    basic_conn_found = sum(1 for c in CONNECTORS_BASIC if re.search(rf"\b{re.escape(c)}\b", full_lower))
+    adv_conn_found = sum(1 for c in CONNECTORS_ADVANCED if c in full_lower)
+    b2_markers = _count_b2_markers(full_lower)
+
+    # Task 2 question count
+    question_count = 0
+    if task_number == 2:
+        for t in student_turns_raw:
+            txt_l = t.get("text", "").lower()
+            if "?" in txt_l or re.search(r"\b(est-ce que|quel|quelle|quels|combien|quand|comment|où|pourquoi|pouvez-vous|peux-tu|avez-vous|y a-t-il)\b", txt_l):
+                question_count += 1
+
+    # 1. Task Appropriateness (/5) — earned by volume & task fulfilment
     if insufficient:
-        fluency_5 = 1.0
+        task_app_5 = 0.5
+    elif task_number == 2:
+        task_app_5 = 4.2 if question_count >= 8 else (3.5 if question_count >= 6 else (2.5 if question_count >= 3 else 1.5))
+    else:
+        if word_count >= 130 and turn_count >= 3:
+            task_app_5 = 4.2
+        elif (word_count >= 60 and b2_markers >= 3) or (word_count >= 80 and turn_count >= 2):
+            task_app_5 = 3.5
+        elif word_count >= 40:
+            task_app_5 = 2.2
+        else:
+            task_app_5 = 1.5
 
-    task_app_5 = 4.0 if len(student_turns_raw) >= 3 else (3.0 if len(student_turns_raw) >= 1 else 1.0)
-    ling_5 = round(max(1.5, min(5.0, 4.5 - (len(all_errors) * 0.4))), 1)
-    coh_5 = round(min(5.0, 2.5 + (0.5 if word_count >= 50 else 0.0) + (0.5 if len(student_turns_raw) >= 3 else 0.0)), 1)
-    pron_5 = round(max(2.0, min(5.0, 4.2 - (len(re.findall(r"\b(euh|uh)\b", full_student_text, re.IGNORECASE)) * 0.15))), 1)
+    # 2. Linguistic Mastery (/5) — earned strictly from vocabulary & B2 grammar, NOT 4.5 default!
+    ling_earned = 1.2
+    if word_count >= 50:
+        ling_earned += 0.5
+    if len(long_words) >= 8:
+        ling_earned += 1.0
+    elif len(long_words) >= 4:
+        ling_earned += 0.5
+    ling_earned += min(1.5, b2_markers * 0.35)
+    ling_earned -= len(all_errors) * 0.45
+    ling_5 = round(max(1.0, min(5.0, ling_earned)), 1)
 
-    raw_score = round(min(20.0, max(2.0, task_app_5 + ling_5 + coh_5 + fluency_5)), 1)
+    # 3. Coherence & Structure (/5)
+    coh_earned = 1.0
+    coh_earned += min(1.0, basic_conn_found * 0.25)
+    coh_earned += min(1.6, adv_conn_found * 0.55)
+    if avg_words_per_turn >= 25:
+        coh_earned += 0.8
+    elif avg_words_per_turn >= 14:
+        coh_earned += 0.4
+    coh_5 = round(max(1.0, min(5.0, coh_earned)), 1)
+
+    # 4. Fluency (/5)
+    wpm = (word_count / max(1, duration_seconds)) * 60
+    flu_earned = 1.2
+    if 75 <= wpm <= 145 and word_count >= 70:
+        flu_earned += 1.8
+    elif 45 <= wpm and word_count >= 45:
+        flu_earned += 1.0
+    elif word_count >= 25:
+        flu_earned += 0.4
+    if avg_words_per_turn >= 20:
+        flu_earned += 0.8
+    flu_earned -= filler_total * 0.2
+    fluency_5 = round(max(1.0, min(5.0, flu_earned)), 1)
+
+    # 5. Pronunciation (/5)
+    pron_5 = round(max(1.5, min(4.8, 2.2 + (0.8 if word_count >= 60 else 0.0) + (0.8 if fluency_5 >= 3.2 else 0.0) - (filler_total * 0.15))), 1)
+
+    raw_score = round(min(20.0, max(1.0, task_app_5 + ling_5 + coh_5 + fluency_5)), 1)
     final_score = raw_score
+
+    # Strict Beginner / Intermediate / B2-Gate Caps
+    cap_reason = "No ceiling applied"
     if insufficient:
         final_score = 0.0
+        cap_reason = "Insufficient evidence (< 12 words)"
+    elif word_count < 45 or avg_words_per_turn < 10:
+        final_score = min(final_score, 5.5)
+        cap_reason = f"A2 Beginner ceiling (<=5.5): {word_count} words ({avg_words_per_turn:.0f} words/turn)"
+    elif task_number == 2 and question_count < 4:
+        final_score = min(final_score, 5.5)
+        cap_reason = f"Task 2 A2 ceiling (<=5.5): only {question_count} question(s) asked"
+    elif (word_count < 90 and b2_markers < 3) or (task_number == 2 and question_count < 7):
+        final_score = min(final_score, 7.5)
+        cap_reason = f"B1 ceiling (<=7.5): {word_count} words"
+    elif b2_markers < 2:
+        final_score = min(final_score, 9.5)
+        cap_reason = f"B2 gate ceiling (<=9.5): only {b2_markers}/6 B2+ markers found"
+    elif len(all_errors) >= 5:
+        final_score = min(final_score, 10.0)
+        cap_reason = f"Error ceiling (<=10.0): {len(all_errors)} confirmed errors"
 
+    final_score = round(final_score, 1)
     nclc, cefr = calculate_nclc(final_score) if not insufficient else (0, "Éléments insuffisants / Insufficient evidence")
 
-    # Task Rule Check
-    adv_conn_found = sum(1 for c in CONNECTORS_ADVANCED if c in full_student_text.lower())
     rule_check = [
-        f"Tours de parole du candidat : {len(student_turns_raw)}",
+        f"Tours de parole du candidat : {turn_count} ({avg_words_per_turn:.1f} mots/tour)",
         f"Mots analysés : {word_count}",
-        f"Connecteurs B2+ détectés : {adv_conn_found}",
+        f"Marqueurs B2+ détectés : {b2_markers}/6",
         f"Erreurs linguistiques confirmées : {len(all_errors)}",
-        f"Calcul : {raw_score}/20 → {cefr}"
+        f"Calcul : Raw {raw_score}/20 → {cap_reason} → Final {final_score}/20 ({cefr})"
     ]
+    if task_number == 2:
+        rule_check.insert(1, f"Questions valides comptées (Tâche 2) : {question_count}")
 
     if insufficient:
         fr_summary = "Éléments insuffisants : l'échantillon oral est trop court pour attribuer un niveau NCLC fiable."
         en_summary = "Insufficient evidence: the spoken sample is too short to assign a reliable NCLC level."
     else:
         fr_summary = (
-            f"Évaluation de la Tâche {task_number} : Le candidat a produit {word_count} mots sur {len(student_turns_raw)} tour(s) de parole. "
-            f"La communication répond aux attentes de la tâche avec {len(all_errors)} erreur(s) linguistique(s) relevée(s). "
-            f"Niveau estimé pour cette tâche : {cefr} ({final_score}/20)."
+            f"Évaluation de la Tâche {task_number} : Le candidat a produit {word_count} mots sur {turn_count} tour(s) de parole "
+            f"({avg_words_per_turn:.0f} mots/tour). {len(all_errors)} erreur(s) relevée(s), {b2_markers}/6 marqueur(s) B2+. "
+            f"Niveau estimé : {cefr} (NCLC {nclc}, {final_score}/20)."
         )
         en_summary = (
-            f"Task {task_number} Evaluation: The candidate produced {word_count} words across {len(student_turns_raw)} speaking turn(s). "
-            f"Task fulfilment is {'solid' if task_app_5 >= 3.5 else 'developing'} with {len(all_errors)} confirmed grammatical/lexical error(s). "
-            f"Estimated task performance: {cefr} (NCLC {nclc}, {final_score}/20)."
+            f"Task {task_number} Evaluation: Produced {word_count} words across {turn_count} speaking turn(s) "
+            f"({avg_words_per_turn:.0f} words/turn). B2 markers: {b2_markers}/6; confirmed errors: {len(all_errors)}. "
+            f"({cap_reason}). Assessed at {cefr} (NCLC {nclc}, {final_score}/20)."
         )
 
     report_payload = {
@@ -420,10 +635,10 @@ def evaluate_speaking_transcript(
         "task_rule_check": rule_check,
         "turns": turn_cards,
         "conversation_table": conversation_table,
-        "french_summary": fr_summary,
+        "french_summary": fr_feedback if False else fr_summary,
         "english_summary": en_summary,
-        "next_exercise_fr": "Enregistrez à nouveau votre réponse en remplaçant les hésitations (« euh ») par une pause silencieuse brève et en ajoutant deux exemples concrets.",
-        "next_exercise_en": "Re-record your response replacing verbal fillers ('euh') with a brief silent pause and adding two concrete examples."
+        "next_exercise_fr": "Développez chaque réponse en 3 à 4 phrases complètes (qui, pourquoi, exemple concret) en évitant les hésitations « euh ».",
+        "next_exercise_en": "Develop each answer into 3–4 full sentences (what, why, concrete example) while avoiding verbal fillers like 'euh'."
     }
 
     improved_text = " ".join(tc["corrected_text"] for tc in turn_cards) if turn_cards else ""
@@ -438,6 +653,6 @@ def evaluate_speaking_transcript(
         "fluency_score": round(fluency_5 * 4, 1),
         "feedback_summary": f"{fr_summary}\n\n{en_summary}",
         "detailed_mistakes": all_errors,
-        "improved_version": improved_text or "Pratiquez la fluidité sans pauses prolongées.",
+        "improved_version": improved_text or "Pratiquez la fluidité et développez davantage vos phrases.",
         "report_json": report_payload
     }
