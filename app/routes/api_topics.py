@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from typing import List, Dict, Any
 from app.database import get_db
 from app.models import TopicCreate, QuestionCreate
+from app.routes.api_admin import require_admin
 
 router = APIRouter(prefix="/api/topics", tags=["topics"])
 
@@ -39,7 +40,7 @@ def get_topic_detail(topic_id: int):
     conn.close()
     return topic_dict
 
-@router.post("/")
+@router.post("/", dependencies=[Depends(require_admin)])
 def create_topic(topic: TopicCreate):
     conn = get_db()
     cursor = conn.cursor()
@@ -56,7 +57,7 @@ def create_topic(topic: TopicCreate):
     conn.close()
     return {"status": "success", "topic_id": new_id, "message": "Topic created successfully"}
 
-@router.put("/{topic_id}")
+@router.put("/{topic_id}", dependencies=[Depends(require_admin)])
 def update_topic(topic_id: int, topic: TopicCreate):
     conn = get_db()
     cursor = conn.cursor()
@@ -75,7 +76,7 @@ def update_topic(topic_id: int, topic: TopicCreate):
     conn.close()
     return {"status": "success", "message": "Topic updated"}
 
-@router.delete("/{topic_id}")
+@router.delete("/{topic_id}", dependencies=[Depends(require_admin)])
 def delete_topic(topic_id: int):
     conn = get_db()
     cursor = conn.cursor()
@@ -85,7 +86,7 @@ def delete_topic(topic_id: int):
     conn.close()
     return {"status": "success", "message": "Topic deleted"}
 
-@router.post("/questions")
+@router.post("/questions", dependencies=[Depends(require_admin)])
 def add_question(q: QuestionCreate):
     conn = get_db()
     cursor = conn.cursor()
@@ -98,7 +99,7 @@ def add_question(q: QuestionCreate):
     conn.close()
     return {"status": "success", "question_id": q_id}
 
-@router.delete("/questions/{question_id}")
+@router.delete("/questions/{question_id}", dependencies=[Depends(require_admin)])
 def delete_question(question_id: int):
     conn = get_db()
     cursor = conn.cursor()
@@ -107,7 +108,7 @@ def delete_question(question_id: int):
     conn.close()
     return {"status": "success", "message": "Question deleted"}
 
-@router.post("/batch-questions/{topic_id}")
+@router.post("/batch-questions/{topic_id}", dependencies=[Depends(require_admin)])
 def batch_upload_questions(topic_id: int, payload: Dict[str, Any]):
     """Allow teacher to paste a block of questions or category lines easily"""
     lines = payload.get("text", "").splitlines()

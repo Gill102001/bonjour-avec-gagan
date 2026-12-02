@@ -88,7 +88,11 @@ def finish_speaking_session(req: SpeakingFinishRequest, request: Request):
     return eval_result
 
 @router.get("/session/{session_id}")
-def get_session_evaluation(session_id: int):
+def get_session_evaluation(session_id: int, request: Request):
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required")
+
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("""
@@ -105,6 +109,9 @@ def get_session_evaluation(session_id: int):
         raise HTTPException(status_code=404, detail="Session evaluation not found")
 
     data = dict(row)
+    if user.get("role") != "teacher_admin" and data.get("user_id") != user.get("id"):
+        raise HTTPException(status_code=403, detail="Access denied")
+
     data["transcript"] = json.loads(data["transcript_json"]) if data.get("transcript_json") else []
     data["detailed_mistakes"] = json.loads(data["detailed_mistakes_json"]) if data.get("detailed_mistakes_json") else []
     data["report"] = json.loads(data["report_json"]) if data.get("report_json") else None

@@ -32,7 +32,8 @@ async function loadAdminTopics() {
         const res = await fetch(url);
         const data = await res.json();
         adminTopics = data.topics;
-        document.getElementById('admin-topic-count').innerText = `${adminTopics.length} sujet(s) actif(s)`;
+        const isEn = localStorage.getItem('tcf_lang') === 'en';
+        document.getElementById('admin-topic-count').innerText = isEn ? `${adminTopics.length} active topic(s)` : `${adminTopics.length} sujet(s) actif(s)`;
         renderAdminTopics();
     } catch (e) {
         console.error("Failed to load topics:", e);
@@ -40,47 +41,58 @@ async function loadAdminTopics() {
 }
 
 async function renderAdminTopics() {
+    const isEn = localStorage.getItem('tcf_lang') === 'en';
     const container = document.getElementById('admin-topics-list');
     if (!adminTopics || adminTopics.length === 0) {
-        container.innerHTML = `<div class="p-8 text-center text-slate-400 text-xs">Aucun sujet créé. Cliquez sur "Créer un Nouveau Sujet".</div>`;
+        container.innerHTML = `<div class="p-8 text-center text-slate-400 text-xs">${isEn ? 'No topics yet. Click "Create New Topic".' : 'Aucun sujet créé. Cliquez sur "Créer un Nouveau Sujet".'}</div>`;
         return;
     }
 
     let html = '';
     for (const t of adminTopics) {
         const isSpeaking = t.module_type === 'speaking';
+        const modLabel = isEn
+            ? (isSpeaking ? '🎙️ Speaking' : '✍️ Writing') + ` • Task ${t.task_number}`
+            : (isSpeaking ? '🎙️ Orale' : '✍️ Écrite') + ` • Tâche ${t.task_number}`;
+        const weekLabel = isEn ? `Week ${t.week_number}` : `Semaine ${t.week_number}`;
+        const addQText = isEn ? 'Add Questions' : 'Ajouter Questions';
+        const delText = isEn ? 'Delete' : 'Supprimer';
+        const scenLabel = isEn ? 'Scenario / Instructions:' : 'Scénario / Consignes :';
+        const noScen = isEn ? 'No specific instructions.' : 'Aucune consigne spécifique.';
+        const viewQs = isEn ? 'View questions in bank for this topic &darr;' : 'Voir les questions de la banque pour ce sujet &darr;';
+
         html += `
             <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
                     <div class="flex items-center space-x-2.5">
                         <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold ${isSpeaking ? 'bg-blue-100 text-brand-800' : 'bg-emerald-100 text-emerald-800'}">
-                            ${isSpeaking ? '🎙️ Orale' : '✍️ Écrite'} • Tâche ${t.task_number}
+                            ${modLabel}
                         </span>
-                        <span class="text-xs bg-slate-100 text-slate-700 font-bold px-2 py-0.5 rounded">Semaine ${t.week_number}</span>
+                        <span class="text-xs bg-slate-100 text-slate-700 font-bold px-2 py-0.5 rounded">${weekLabel}</span>
                         <h4 class="font-bold text-slate-900 text-sm sm:text-base">${t.title}</h4>
                     </div>
                     <div class="flex items-center space-x-2">
                         ${isSpeaking && t.task_number === 1 ? `
                             <button onclick="openAddQuestionModal(${t.id})" class="px-3 py-1.5 bg-brand-50 text-brand-700 hover:bg-brand-100 rounded-lg font-bold text-xs border border-brand-200 transition flex items-center space-x-1">
                                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                                <span>Ajouter Questions</span>
+                                <span>${addQText}</span>
                             </button>
                         ` : ''}
                         <button onclick="deleteTopic(${t.id})" class="px-3 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg font-bold text-xs border border-red-200 transition">
-                            Supprimer
+                            ${delText}
                         </button>
                     </div>
                 </div>
 
                 <div class="text-xs text-slate-600 leading-relaxed">
-                    <div class="font-semibold text-slate-700 mb-0.5">Scénario / Consignes :</div>
-                    <p class="italic bg-slate-50 p-3 rounded-xl border border-slate-100">${t.scenario || 'Aucune consigne spécifique.'}</p>
+                    <div class="font-semibold text-slate-700 mb-0.5">${scenLabel}</div>
+                    <p class="italic bg-slate-50 p-3 rounded-xl border border-slate-100">${t.scenario || noScen}</p>
                 </div>
 
                 ${isSpeaking && t.task_number === 1 ? `
                     <div class="pt-2">
                         <button onclick="toggleTopicQuestions(${t.id})" class="text-xs font-bold text-brand-600 hover:text-brand-800 flex items-center space-x-1">
-                            <span>Voir les questions de la banque pour ce sujet &darr;</span>
+                            <span>${viewQs}</span>
                         </button>
                         <div id="qlist-${t.id}" class="hidden mt-3 space-y-1.5 border-t border-slate-100 pt-2 text-xs"></div>
                     </div>
@@ -332,6 +344,7 @@ async function saveManualAdjust(evalId) {
 
 // STUDENTS MANAGEMENT & DIRECT FEEDBACK
 async function loadAdminStudents() {
+    const isEn = localStorage.getItem('tcf_lang') === 'en';
     const container = document.getElementById('admin-students-table-container');
     try {
         const res = await fetch('/api/admin/students');
@@ -339,8 +352,8 @@ async function loadAdminStudents() {
         const totalCount = data.total_students || 0;
         const headerHtml = `
             <div class="mb-4 p-4 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between">
-                <div class="text-sm font-bold text-brand-900">👥 Total Étudiants Inscrits : <span class="text-xl font-black text-brand-700">${totalCount}</span></div>
-                <div class="text-xs text-slate-500">Envoyez un feedback direct à n'importe quel étudiant ci-dessous</div>
+                <div class="text-sm font-bold text-brand-900">👥 ${isEn ? 'Total Registered Students:' : 'Total Étudiants Inscrits :'} <span class="text-xl font-black text-brand-700">${totalCount}</span></div>
+                <div class="text-xs text-slate-500">${isEn ? 'Send private feedback to any student below (visible only to that student)' : 'Envoyez un feedback privé à un étudiant ci-dessous (visible uniquement par lui)'}</div>
             </div>
         `;
 
@@ -349,31 +362,32 @@ async function loadAdminStudents() {
                 <table class="w-full text-left divide-y divide-slate-100">
                     <thead class="text-slate-400 font-bold uppercase">
                         <tr>
-                            <th class="py-2.5">Candidat</th>
-                            <th class="py-2.5">Tests / Moyenne</th>
-                            <th class="py-2.5">Cible NCLC</th>
-                            <th class="py-2.5">Feedback Direct (Visible par l'étudiant)</th>
-                            <th class="py-2.5 text-right">Envoyer</th>
+                            <th class="py-2.5">${isEn ? 'Student' : 'Candidat'}</th>
+                            <th class="py-2.5">${isEn ? 'Tests / Avg' : 'Tests / Moyenne'}</th>
+                            <th class="py-2.5">${isEn ? 'Target NCLC' : 'Cible NCLC'}</th>
+                            <th class="py-2.5">${isEn ? 'Private Feedback (Visible to Student & You)' : 'Feedback Privé (Visible par l\'étudiant & vous)'}</th>
+                            <th class="py-2.5 text-right">${isEn ? 'Send' : 'Envoyer'}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         ${data.students.map(st => `
                             <tr>
-                                <td class="py-2.5">
+                                <td class="py-2.5 align-top">
                                     <div class="font-bold text-slate-900">${st.name}</div>
                                     <div class="text-[11px] text-slate-500">${st.email}</div>
                                 </td>
-                                <td class="py-2.5">
+                                <td class="py-2.5 align-top">
                                     <span class="font-bold text-slate-800">${st.total_sessions || 0} test(s)</span>
-                                    <div class="text-[11px] text-brand-700 font-semibold">${st.avg_score ? 'Moy: ' + st.avg_score + '/20' : 'Aucun score'} ${st.best_nclc ? '• NCLC ' + st.best_nclc : ''}</div>
+                                    <div class="text-[11px] text-brand-700 font-semibold">${st.avg_score ? (isEn ? 'Avg: ' : 'Moy: ') + st.avg_score + '/20' : (isEn ? 'No score yet' : 'Aucun score')} ${st.best_nclc ? '• NCLC ' + st.best_nclc : ''}</div>
                                 </td>
-                                <td class="py-2.5"><span class="px-2 py-0.5 rounded bg-red-100 text-red-800 font-bold">NCLC ${st.target_nclc}+</span></td>
-                                <td class="py-2.5">
-                                    <input type="text" id="st-fb-${st.id}" value="${(st.teacher_feedback || '').replace(/"/g, '&quot;')}" placeholder="Écrire un conseil ou feedback à ${st.name}..." class="w-full min-w-[220px] p-1.5 border rounded-lg text-xs">
+                                <td class="py-2.5 align-top"><span class="px-2 py-0.5 rounded bg-red-100 text-red-800 font-bold">NCLC ${st.target_nclc}+</span></td>
+                                <td class="py-2.5 space-y-1.5">
+                                    <input type="text" id="st-fb-${st.id}" value="${(st.teacher_feedback || '').replace(/"/g, '&quot;')}" placeholder="${isEn ? 'Write feedback for ' + st.name + '...' : 'Écrire un feedback à ' + st.name + '...'}" class="w-full min-w-[220px] p-1.5 border rounded-lg text-xs">
+                                    ${st.teacher_feedback ? `<div class="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md px-2 py-1"><strong>✓ ${isEn ? 'Sent:' : 'Envoyé :'}</strong> ${st.teacher_feedback}</div>` : ''}
                                 </td>
-                                <td class="py-2.5 text-right">
+                                <td class="py-2.5 text-right align-top">
                                     <button onclick="sendStudentFeedback(${st.id})" class="px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg font-bold text-[11px]">
-                                        Envoyer ✓
+                                        ${isEn ? 'Send ✓' : 'Envoyer ✓'}
                                     </button>
                                 </td>
                             </tr>
@@ -382,7 +396,7 @@ async function loadAdminStudents() {
                 </table>
             `;
         } else {
-            container.innerHTML = headerHtml + `<div class="p-6 text-center text-slate-400">Aucun étudiant inscrit pour le moment. Les étudiants peuvent créer leur compte depuis la page de connexion.</div>`;
+            container.innerHTML = headerHtml + `<div class="p-6 text-center text-slate-400">${isEn ? 'No registered students yet. Students can create accounts from the login page.' : 'Aucun étudiant inscrit pour le moment.'}</div>`;
         }
     } catch (e) {
         console.error("Failed to load students:", e);
@@ -390,6 +404,7 @@ async function loadAdminStudents() {
 }
 
 async function sendStudentFeedback(studentId) {
+    const isEn = localStorage.getItem('tcf_lang') === 'en';
     const fb = document.getElementById(`st-fb-${studentId}`).value.trim();
     try {
         const res = await fetch(`/api/admin/students/${studentId}/feedback`, {
@@ -398,7 +413,8 @@ async function sendStudentFeedback(studentId) {
             body: JSON.stringify({ feedback: fb })
         });
         if (res.ok) {
-            alert("Feedback envoyé ! L'étudiant le verra immédiatement sur son Tableau de bord.");
+            alert(isEn ? "Feedback sent! Only this student will see it on their Dashboard." : "Feedback envoyé ! Seul cet étudiant le verra sur son Tableau de bord.");
+            loadAdminStudents();
         }
     } catch (e) {
         console.error("Failed to send feedback:", e);

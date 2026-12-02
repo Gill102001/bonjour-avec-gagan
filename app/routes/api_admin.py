@@ -1,9 +1,16 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request, Depends
 from typing import Dict, Any
 from app.database import get_db
+from app.auth import get_current_user
 from app.models import ManualEvaluationAdjust
 
-router = APIRouter(prefix="/api/admin", tags=["admin"])
+def require_admin(request: Request):
+    user = get_current_user(request)
+    if not user or user.get("role") != "teacher_admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return user
+
+router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(require_admin)])
 
 @router.get("/settings")
 def get_settings():

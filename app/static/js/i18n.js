@@ -348,6 +348,11 @@ function setLanguage(lang) {
             el.setAttribute('placeholder', dict[key]);
         }
     });
+
+    // Re-render dynamic page sections if present
+    if (typeof renderAdminTopics === 'function') renderAdminTopics();
+    if (typeof loadAdminStudents === 'function' && !document.getElementById('section-students')?.classList.contains('hidden')) loadAdminStudents();
+    if (typeof loadDashboardData === 'function') loadDashboardData();
 }
 
 // Auto-run on DOM ready
