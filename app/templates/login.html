@@ -8,7 +8,7 @@
 
         <!-- LEFT COLUMN: Interactive Hero & Feature Cards (7 cols) -->
         <div class="lg:col-span-7 space-y-6">
-            <div class="inline-flex items-center space-x-2.5 bg-white/90 backdrop-blur px-4 py-1.5 rounded-full border border-slate-200 shadow-xs text-xs font-semibold text-slate-700">
+            <div class="inline-flex items-center space-x-2.5 bg-white/90 backdrop-blur px-4 py-1.5 rounded-full border border-slate-200 shadow-sm text-xs font-semibold text-slate-700">
                 <img src="/static/img/logo.jpg" alt="" class="w-5 h-5 rounded-full object-cover hd-logo">
                 <span data-i18n="lp_badge">TCF Canada • Préparation par Bonjour avec Gagan</span>
             </div>
@@ -23,15 +23,15 @@
 
             <!-- 3 Interactive Pills -->
             <div class="flex flex-wrap gap-2.5">
-                <span class="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-xs text-xs font-bold text-slate-700">
+                <span class="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-sm text-xs font-bold text-slate-700">
                     <i data-lucide="mic" class="w-3.5 h-3.5 text-canadian-600"></i>
                     <span data-i18n="lp_pill_spk">Expression Orale</span>
                 </span>
-                <span class="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-xs text-xs font-bold text-slate-700">
+                <span class="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-sm text-xs font-bold text-slate-700">
                     <i data-lucide="pen-tool" class="w-3.5 h-3.5 text-brand-600"></i>
                     <span data-i18n="lp_pill_wrt">Expression Écrite</span>
                 </span>
-                <span class="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-xs text-xs font-bold text-slate-700">
+                <span class="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-sm text-xs font-bold text-slate-700">
                     <i data-lucide="file-check-2" class="w-3.5 h-3.5 text-emerald-600"></i>
                     <span data-i18n="lp_pill_mock">Examens Blancs</span>
                 </span>
@@ -39,7 +39,7 @@
 
             <!-- 3 Feature Cards -->
             <div class="space-y-3 pt-2 max-w-xl">
-                <div class="bg-white/90 backdrop-blur rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center space-x-4 hover:shadow-md transition">
+                <div class="bg-white/90 backdrop-blur rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center space-x-4 hover:shadow-md transition">
                     <div class="w-10 h-10 rounded-xl bg-blue-50 text-brand-700 flex items-center justify-center shrink-0">
                         <i data-lucide="audio-waveform" class="w-5 h-5"></i>
                     </div>
@@ -49,7 +49,7 @@
                     </div>
                 </div>
 
-                <div class="bg-white/90 backdrop-blur rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center space-x-4 hover:shadow-md transition">
+                <div class="bg-white/90 backdrop-blur rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center space-x-4 hover:shadow-md transition">
                     <div class="w-10 h-10 rounded-xl bg-red-50 text-canadian-600 flex items-center justify-center shrink-0">
                         <i data-lucide="sparkles" class="w-5 h-5"></i>
                     </div>
@@ -59,7 +59,7 @@
                     </div>
                 </div>
 
-                <div class="bg-white/90 backdrop-blur rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center space-x-4 hover:shadow-md transition">
+                <div class="bg-white/90 backdrop-blur rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center space-x-4 hover:shadow-md transition">
                     <div class="w-10 h-10 rounded-xl bg-slate-100 text-brand-900 flex items-center justify-center shrink-0">
                         <i data-lucide="trending-up" class="w-5 h-5"></i>
                     </div>
@@ -147,18 +147,6 @@
                             <span data-i18n="login_single_device">Sécurité : 1 seul appareil actif par compte (Téléphone, PC ou Laptop). Une nouvelle connexion déconnecte l'appareil précédent.</span>
                         </div>
 
-                        <!-- Admin Credentials Info -->
-                        <div class="p-2.5 bg-blue-50/70 border border-blue-100 rounded-xl text-[11px] text-slate-600 space-y-0.5">
-                            <div class="font-bold text-brand-900 flex items-center space-x-1">
-                                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-brand-600"></i>
-                                <span data-i18n="login_admin_box_title">Accès Enseignant (Gagandeep Kaur) :</span>
-                            </div>
-                            <div class="font-mono text-slate-700">
-                                <span data-i18n="login_admin_id_label">ID :</span> <span class="font-bold text-brand-700">admin</span> <span data-i18n="login_admin_or">ou</span> <span class="font-bold text-brand-700">gagan@bonjouravecgagan.com</span><br>
-                                <span data-i18n="login_admin_pw_label">Mot de passe :</span> <span class="font-bold text-brand-700">Gagan@2026</span>
-                            </div>
-                        </div>
-
                         <button type="submit" class="w-full py-3 bg-brand-900 hover:bg-brand-800 text-white font-bold rounded-xl shadow-md transition flex items-center justify-center space-x-2 text-xs">
                             <i data-lucide="log-in" class="w-4 h-4"></i>
                             <span data-i18n="login_btn_submit">Se Connecter</span>
@@ -183,7 +171,7 @@
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-brand-700 focus:ring-2 focus:ring-brand-200 text-xs text-slate-800 font-medium">
                         </div>
 
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div class="space-y-1">
                                 <label for="reg-password" class="font-bold text-slate-700 text-xs" data-i18n="reg_pw_label">
                                     Mot de passe
@@ -191,7 +179,7 @@
                                 <div class="relative">
                                     <input type="password" id="reg-password" name="password" required minlength="6"
                                         pattern="(?=.*[A-Z])(?=.*\d)(?=.*[@#$!%*?&._\-]).{6,}"
-                                        placeholder="Ex: Kaur@123"
+                                        placeholder="Ex: Kaur@123" data-i18n-placeholder="reg_pw_placeholder"
                                         class="w-full px-3.5 py-2.5 pr-8 rounded-xl border border-slate-300 focus:border-brand-700 focus:ring-2 focus:ring-brand-200 text-xs text-slate-800 font-medium">
                                     <button type="button" onclick="togglePwVisibility('reg-password')" class="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-700">
                                         <i data-lucide="eye" class="w-3.5 h-3.5"></i>

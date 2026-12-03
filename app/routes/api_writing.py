@@ -27,6 +27,9 @@ def submit_writing_task(req: WritingSubmitRequest, request: Request):
 
     words = re.findall(r"\b[\w'’À-ÿ\-]+\b", req.text.strip())
     word_count = len(words)
+    if word_count == 0:
+        conn.close()
+        raise HTTPException(status_code=400, detail="Text cannot be empty")
 
     cursor.execute("""
     INSERT INTO sessions (user_id, mode, module_type, task_number, topic_id, duration_seconds, text_submission, word_count, status)
@@ -63,6 +66,10 @@ def submit_writing_task(req: WritingSubmitRequest, request: Request):
         json.dumps(eval_result["report_json"], ensure_ascii=False)
     ))
     eval_id = cursor.lastrowid
+
+    if eval_result["cefr_level"] in {"A1", "A2", "B1", "B1+", "B2", "B2+", "C1", "C2"}:
+        cursor.execute("UPDATE users SET current_level = ? WHERE id = ?", (eval_result["cefr_level"], actual_user_id))
+
     conn.commit()
     conn.close()
 

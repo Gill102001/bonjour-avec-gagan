@@ -133,7 +133,7 @@ const translations = {
         reg_email_label: "Courriel",
         reg_email_placeholder: "etudiant@exemple.com",
         reg_pw_label: "Mot de passe",
-        reg_pw_placeholder: "Min. 4 car.",
+        reg_pw_placeholder: "Min. 6 car. (Ex: Kaur@123)",
         reg_nclc_label: "Objectif NCLC",
         reg_btn_submit: "Créer mon compte étudiant",
         reg_pw_hint: "Min. 6 car., 1 Majuscule (A-Z), 1 Chiffre (0-9) et 1 Symbole (@, #, !)",
@@ -154,7 +154,87 @@ const translations = {
         lp_f3_t: "Suivez votre progression",
         lp_f3_d: "Visualisez votre historique et votre niveau NCLC.",
         lp_secure_tag: "ACCÈS SÉCURISÉ APPRENANT",
-        lp_welcome: "Bon retour"
+        lp_welcome: "Bon retour",
+
+        // Footer & Index additions
+        footer_badge: "Préparation TCF Canada IA",
+        footer_sub: "Plateforme d'entraînement Expression Orale & Écrite IA",
+        stat_eval_badge: "Audio + Écrit",
+        mod_spk_total: "Total : 12 minutes",
+        mod_wrt_total: "Total : 60 minutes",
+
+        // Speaking & Writing extras
+        spk_done_btn: "J'ai fini ✓",
+        spk_thirty_sec: "« Il vous reste 30 secondes pour conclure. »",
+        spk_thirty_left: "30s restantes",
+        spk_turns_suffix: "échange(s)",
+        spk_status_prep: "Préparation en cours...",
+        spk_status_speaking: "Examinateur parle...",
+        spk_status_listening: "Examinateur vous écoute...",
+        spk_status_paused: "Session en pause",
+        spk_status_saving: "Analyse et notation...",
+        spk_start_prompt: "Cliquez sur « Démarrer l'Épreuve » puis parlez en français.",
+        spk_mic_error: "Microphone non disponible ou bloqué. Vous pouvez utiliser le champ texte ci-dessous.",
+        wrt_doc_b: "Document B (Point de vue contradictoire) :",
+        wrt_words_unit: "mots",
+        wrt_saved_at: "Sauvegardé à",
+        wrt_short: "Trop court (manque {n} mots pour le minimum)",
+        wrt_over: "Dépassement ({n} mots au-dessus du plafond)",
+        wrt_ideal: "✅ Longueur idéale conforme aux critères TCF",
+        wrt_empty_err: "Veuillez rédiger votre texte avant de le soumettre.",
+        wrt_submitting: "Analyse IA en cours...",
+
+        // Dashboard extras
+        dash_teacher_badge: "Compte Enseignant / Admin",
+        dash_pr_sub: "Immigration Canada (Entrée Express) • Suivi avec Bonjour avec Gagan",
+        dash_b2_label: "B2 Autonome",
+        dash_not_assessed: "Non évalué",
+        dash_not_started: "Non commencé",
+        dash_practice_again: "Repratiquer →",
+        dash_start: "Commencer →",
+        dash_view_report: "Voir Rapport",
+        dash_no_sessions: "Aucune session enregistrée pour le moment.",
+        dash_no_mistakes: "Aucune faute récurrente enregistrée. Continuez à vous entraîner !",
+        dash_no_feedback: "Aucun feedback personnel de Gagandeep Kaur pour le moment. Vos évaluations s'afficheront ici dès qu'elle les commentera !",
+        dash_msg_from: "💬 Message de Gagandeep Kaur :",
+        dash_correction_prefix: "👉 Correction :",
+        dash_th_date: "Date",
+        dash_th_module: "Module",
+        dash_th_task: "Tâche",
+        dash_th_topic: "Thématique",
+        dash_th_score: "Score /20",
+        dash_th_action: "Action",
+        dash_chart_history: "Historique des scores",
+        dash_chart_empty: "Faites un premier test pour afficher votre courbe de progression",
+
+        // Admin extras
+        admin_eval_title: "Évaluations Récentes des Candidats",
+        admin_eval_hint: "Cliquez sur Voir pour ouvrir le rapport complet ou ajuster la note",
+        admin_students_title: "Comptes Étudiants Inscrits",
+        admin_pw_section_title: "Changer le mot de passe Professeur",
+        admin_pw_current: "Mot de passe actuel :",
+        admin_pw_new: "Nouveau mot de passe (min. 6 car., 1 Maj, 1 chiffre, 1 symbole) :",
+        admin_pw_save: "Mettre à jour le mot de passe",
+
+        // Report page
+        rep_back_dash: "Retour au tableau de bord",
+        rep_back_admin: "Retour à l'Espace Professeur",
+        rep_scenario_title: "Question / Scénario",
+        rep_overview_title: "Aperçu des performances",
+        rep_criteria_title: "Détail par critère (/5)",
+        rep_conv_title: "Conversation & corrections",
+        rep_legend: "Erreur (rouge) & Correction (vert)",
+        rep_audio_title: "Enregistrement Audio",
+        rep_transcript_title: "Transcription complète",
+        rep_copy: "Copier",
+        rep_copied: "Copié !",
+        rep_full_toggle: "Rapport complet (Français & English • Tableau détaillé)",
+        rep_toggle_hint: "Cliquez pour afficher / masquer",
+        rep_rule_title: "Vérification des règles & compteurs",
+        rep_conv_table_title: "Conversation complète et suggestions",
+        rep_practice_again: "Pratiquer une autre épreuve",
+        rep_go_dash: "Aller au Tableau de Bord →",
+        rep_teacher_notes: "Note de Gagandeep Kaur (Professeure)"
     },
     en: {
         // Navigation
@@ -288,7 +368,7 @@ const translations = {
         reg_email_label: "Email Address",
         reg_email_placeholder: "student@example.com",
         reg_pw_label: "Password",
-        reg_pw_placeholder: "Min. 4 chars",
+        reg_pw_placeholder: "Min. 6 chars (Ex: Kaur@123)",
         reg_nclc_label: "Target NCLC",
         reg_btn_submit: "Create Student Account",
         reg_pw_hint: "Min. 6 chars, 1 Uppercase (A-Z), 1 Number (0-9) & 1 Symbol (@, #, !)",
@@ -309,15 +389,148 @@ const translations = {
         lp_f3_t: "See your momentum",
         lp_f3_d: "Follow your practice history and readiness.",
         lp_secure_tag: "SECURE LEARNER ACCESS",
-        lp_welcome: "Welcome back"
+        lp_welcome: "Welcome back",
+
+        // Footer & Index additions
+        footer_badge: "TCF Canada AI Training",
+        footer_sub: "AI Speaking & Writing Preparation Platform",
+        stat_eval_badge: "Audio + Writing",
+        mod_spk_total: "Total: 12 minutes",
+        mod_wrt_total: "Total: 60 minutes",
+
+        // Speaking & Writing extras
+        spk_done_btn: "I'm Done ✓",
+        spk_thirty_sec: "\"You have 30 seconds remaining to conclude.\"",
+        spk_thirty_left: "30s left",
+        spk_turns_suffix: "turn(s)",
+        spk_status_prep: "Preparation time...",
+        spk_status_speaking: "Examiner is speaking...",
+        spk_status_listening: "Examiner is listening...",
+        spk_status_paused: "Session paused",
+        spk_status_saving: "Evaluating & scoring...",
+        spk_start_prompt: "Click \"Start Speaking Test\" then speak in French.",
+        spk_mic_error: "Microphone unavailable or blocked. You can type your response below.",
+        wrt_doc_b: "Document B (Opposing viewpoint):",
+        wrt_words_unit: "words",
+        wrt_saved_at: "Saved at",
+        wrt_short: "Too short ({n} more words needed for minimum)",
+        wrt_over: "Over limit ({n} words above maximum)",
+        wrt_ideal: "✅ Ideal length matching TCF Canada criteria",
+        wrt_empty_err: "Please write your essay before submitting.",
+        wrt_submitting: "AI Evaluation in progress...",
+
+        // Dashboard extras
+        dash_teacher_badge: "Teacher / Admin Account",
+        dash_pr_sub: "Canada PR (Express Entry) • Monitored with Bonjour avec Gagan",
+        dash_b2_label: "B2 Independent",
+        dash_not_assessed: "Not assessed yet",
+        dash_not_started: "Not started",
+        dash_practice_again: "Practice Again →",
+        dash_start: "Start →",
+        dash_view_report: "View Report",
+        dash_no_sessions: "No sessions recorded yet.",
+        dash_no_mistakes: "No repeated mistakes logged yet. Keep practicing!",
+        dash_no_feedback: "No personal feedback from Gagandeep Kaur yet. Her comments will appear here after review!",
+        dash_msg_from: "💬 Message from Gagandeep Kaur:",
+        dash_correction_prefix: "👉 Correction:",
+        dash_th_date: "Date",
+        dash_th_module: "Module",
+        dash_th_task: "Task",
+        dash_th_topic: "Topic",
+        dash_th_score: "Score /20",
+        dash_th_action: "Action",
+        dash_chart_history: "Score History",
+        dash_chart_empty: "Complete your first test to see your progress curve",
+
+        // Admin extras
+        admin_eval_title: "Recent Candidate Evaluations",
+        admin_eval_hint: "Click View to open the full report or adjust score & notes",
+        admin_students_title: "Registered Student Accounts",
+        admin_pw_section_title: "Change Teacher Admin Password",
+        admin_pw_current: "Current password:",
+        admin_pw_new: "New password (min. 6 chars, 1 Upper, 1 digit, 1 symbol):",
+        admin_pw_save: "Update Password",
+
+        // Report page
+        rep_back_dash: "Back to Dashboard",
+        rep_back_admin: "Back to Teacher Space",
+        rep_scenario_title: "Question / Scenario",
+        rep_overview_title: "Performance Overview",
+        rep_criteria_title: "Criterion Breakdown (/5)",
+        rep_conv_title: "Conversation & Corrections",
+        rep_legend: "Error (red) & Correction (green)",
+        rep_audio_title: "Audio Recording",
+        rep_transcript_title: "Your Full Transcript",
+        rep_copy: "Copy",
+        rep_copied: "Copied!",
+        rep_full_toggle: "Full Evaluation Report (French & English • Detailed Table)",
+        rep_toggle_hint: "Click to show / hide",
+        rep_rule_title: "Task Rule Check & Counts",
+        rep_conv_table_title: "Full Conversation and Suggested Changes",
+        rep_practice_again: "Practice Another Test",
+        rep_go_dash: "Go to Dashboard →",
+        rep_teacher_notes: "Teacher Feedback (Gagandeep Kaur)"
     }
 };
 
 let currentLang = localStorage.getItem('tcf_lang') || 'fr';
 
+window.t = function(key, vars) {
+    const dict = translations[currentLang] || translations.fr;
+    let str = dict[key] || translations.fr[key] || key;
+    if (vars && typeof vars === 'object') {
+        Object.entries(vars).forEach(([k, v]) => {
+            str = str.replace(`{${k}}`, String(v));
+        });
+    }
+    return str;
+};
+
+window.escapeHtml = function(val) {
+    if (val === null || val === undefined) return '';
+    return String(val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+};
+
+window.showToast = function(message, type = 'info') {
+    const container = document.getElementById('toast-container');
+    if (!container) {
+        alert(message);
+        return;
+    }
+    const styles = {
+        success: 'bg-emerald-900 text-white border-emerald-700',
+        error: 'bg-red-700 text-white border-red-900',
+        warning: 'bg-amber-600 text-white border-amber-700',
+        info: 'bg-slate-900 text-white border-slate-700'
+    };
+    const el = document.createElement('div');
+    el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl border text-xs font-semibold flex items-start justify-between gap-3 transition-all duration-300 ${styles[type] || styles.info}`;
+    el.innerHTML = `<span>${window.escapeHtml(message)}</span><button type="button" onclick="this.parentElement.remove()" class="opacity-70 hover:opacity-100 font-bold">&times;</button>`;
+    container.appendChild(el);
+    setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+    }, 4200);
+};
+
+window.apiFetch = async function(url, options = {}) {
+    const res = await fetch(url, options);
+    if (res.status === 401) {
+        window.location.href = '/login?reason=device';
+        throw new Error('Session expired');
+    }
+    return res;
+};
+
 function setLanguage(lang) {
     currentLang = lang;
     localStorage.setItem('tcf_lang', lang);
+    document.documentElement.lang = lang;
 
     // Update toggle button visuals
     const btnFr = document.getElementById('lang-btn-fr');
@@ -351,8 +564,12 @@ function setLanguage(lang) {
 
     // Re-render dynamic page sections if present
     if (typeof renderAdminTopics === 'function') renderAdminTopics();
+    if (typeof loadAdminEvaluations === 'function' && !document.getElementById('section-evaluations')?.classList.contains('hidden')) loadAdminEvaluations();
     if (typeof loadAdminStudents === 'function' && !document.getElementById('section-students')?.classList.contains('hidden')) loadAdminStudents();
     if (typeof loadDashboardData === 'function') loadDashboardData();
+    if (typeof refreshWritingI18n === 'function') refreshWritingI18n();
+    if (typeof refreshSpeakingI18n === 'function') refreshSpeakingI18n();
+    if (typeof refreshReportI18n === 'function') refreshReportI18n();
 }
 
 // Auto-run on DOM ready

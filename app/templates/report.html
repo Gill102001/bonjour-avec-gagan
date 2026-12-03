@@ -7,26 +7,32 @@
 
     <!-- Back & Session ID -->
     <div class="flex items-center justify-between">
-        <a href="/dashboard" class="inline-flex items-center space-x-1.5 text-xs font-bold text-slate-500 hover:text-brand-600 transition">
+        <a href="{{ '/admin' if current_user and current_user.role == 'teacher_admin' else '/dashboard' }}" id="report-back-top" class="inline-flex items-center space-x-1.5 text-xs font-bold text-slate-500 hover:text-brand-600 transition">
             <i data-lucide="arrow-left" class="w-4 h-4"></i>
-            <span>Retour au tableau de bord / Back to Dashboard</span>
+            <span data-i18n="{{ 'rep_back_admin' if current_user and current_user.role == 'teacher_admin' else 'rep_back_dash' }}">Retour</span>
         </a>
         <span class="text-xs bg-slate-200 text-slate-700 px-3 py-1 rounded-full font-bold">
             Session #<span id="session-id-display">{{ session_id }}</span>
         </span>
     </div>
 
-    <!-- 1. Top Header Card (Aims-style clean white card with score badge) -->
+    <!-- Error Card (Hidden unless load fails) -->
+    <div id="report-error-card" class="hidden bg-red-50 border border-red-200 rounded-2xl p-6 text-center space-y-2">
+        <div class="text-sm font-bold text-red-800" id="report-error-msg">Session introuvable / Session not found</div>
+        <a href="{{ '/admin' if current_user and current_user.role == 'teacher_admin' else '/dashboard' }}" class="inline-block px-4 py-2 bg-brand-600 text-white rounded-xl text-xs font-bold">Retour / Back</a>
+    </div>
+
+    <!-- 1. Top Header Card -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         <div class="space-y-1.5">
             <div class="text-[11px] font-extrabold uppercase tracking-wider text-brand-600" id="report-module-label">
-                EXPRESSION ORALE · PRACTICE
+                TCF CANADA
             </div>
             <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight" id="report-topic-title">
                 Évaluation TCF Canada
             </h1>
             <div class="text-xs text-slate-500" id="report-date">
-                Bonjour avec Gagan • Practice Estimate
+                Bonjour avec Gagan
             </div>
         </div>
 
@@ -40,15 +46,24 @@
         </div>
     </div>
 
+    <!-- Teacher Notes Banner (Shown whenever Gagandeep Kaur left notes) -->
+    <div id="report-teacher-notes-card" class="hidden bg-gradient-to-tr from-brand-50 to-blue-50/70 border border-brand-200 rounded-2xl p-5 space-y-1.5">
+        <div class="text-xs font-extrabold text-brand-900 flex items-center space-x-1.5">
+            <i data-lucide="message-square-heart" class="w-4 h-4 text-brand-600"></i>
+            <span data-i18n="rep_teacher_notes">Note de Gagandeep Kaur (Professeure)</span>
+        </div>
+        <p id="report-teacher-notes-text" class="text-xs text-slate-800 leading-relaxed whitespace-pre-line"></p>
+    </div>
+
     <!-- 2. Question / Scénario Card -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-2">
-        <h3 class="text-sm font-bold text-slate-900">Question / Scénario</h3>
-        <p class="text-sm text-slate-600 leading-relaxed" id="report-scenario">Chargement...</p>
+        <h3 class="text-sm font-bold text-slate-900" data-i18n="rep_scenario_title">Question / Scénario</h3>
+        <p class="text-sm text-slate-600 leading-relaxed whitespace-pre-line" id="report-scenario">...</p>
     </div>
 
     <!-- 3. Performance Overview Pills -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-3">
-        <h3 class="text-sm font-bold text-slate-900">Performance overview</h3>
+        <h3 class="text-sm font-bold text-slate-900" data-i18n="rep_overview_title">Aperçu des performances</h3>
         <div class="flex flex-wrap gap-2.5" id="overview-pills">
             <!-- Dynamically filled -->
         </div>
@@ -56,7 +71,7 @@
 
     <!-- 4. Criterion Breakdown (/5 Bars) -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
-        <h3 class="text-sm font-bold text-slate-900">Criterion breakdown</h3>
+        <h3 class="text-sm font-bold text-slate-900" data-i18n="rep_criteria_title">Détail par critère (/5)</h3>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="criterion-grid">
             <!-- Dynamically filled -->
         </div>
@@ -64,36 +79,36 @@
 
     <!-- 5. Conversation & Corrections (Turn-by-Turn Side-by-Side) -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 class="text-base font-bold text-slate-900">Conversation &amp; corrections</h3>
-            <span class="text-xs text-slate-400">Erreur / Error (rouge) &amp; Correction (vert)</span>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <h3 class="text-base font-bold text-slate-900" data-i18n="rep_conv_title">Conversation &amp; corrections</h3>
+            <span class="text-xs text-slate-400" data-i18n="rep_legend">Erreur (rouge) &amp; Correction (vert)</span>
         </div>
 
         <!-- Audio Player (if speaking recording exists) -->
         <div id="audio-replay-card" class="hidden bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2">
             <div class="text-xs font-bold text-slate-700 flex items-center space-x-2">
                 <i data-lucide="headphones" class="w-4 h-4 text-brand-600"></i>
-                <span>Audio Recording</span>
+                <span data-i18n="rep_audio_title">Enregistrement Audio</span>
             </div>
             <audio id="session-audio-player" controls class="w-full h-9"></audio>
         </div>
 
         <div id="turns-container" class="space-y-8">
-            <div class="text-xs text-slate-400 italic">Chargement des échanges...</div>
+            <div class="text-xs text-slate-400 italic">...</div>
         </div>
     </div>
 
     <!-- 6. Your Full Transcript -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
         <div class="flex items-center justify-between">
-            <h3 class="text-sm font-bold text-slate-900">Your full transcript</h3>
+            <h3 class="text-sm font-bold text-slate-900" data-i18n="rep_transcript_title">Transcription complète</h3>
             <button onclick="copyFullTranscript()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center space-x-1.5">
                 <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                <span id="copy-btn-text">Copy</span>
+                <span id="copy-btn-text" data-i18n="rep_copy">Copier</span>
             </button>
         </div>
         <div id="full-transcript-box" class="bg-slate-50 rounded-xl p-4 border border-slate-200 text-xs text-slate-700 space-y-2 leading-relaxed whitespace-pre-line">
-            Chargement...
+            ...
         </div>
     </div>
 
@@ -102,9 +117,9 @@
         <button onclick="toggleFullReport()" class="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50 transition">
             <span class="font-bold text-sm text-slate-900 flex items-center space-x-2">
                 <span id="full-report-arrow">▶</span>
-                <span>Full evaluation report (Français &amp; English • Tableau complet)</span>
+                <span data-i18n="rep_full_toggle">Rapport complet (Français &amp; English • Tableau détaillé)</span>
             </span>
-            <span class="text-xs text-slate-400">Cliquez pour afficher / masquer</span>
+            <span class="text-xs text-slate-400" data-i18n="rep_toggle_hint">Cliquez pour afficher / masquer</span>
         </button>
 
         <div id="full-report-body" class="hidden px-6 pb-6 pt-2 space-y-6 border-t border-slate-100 text-xs">
@@ -125,20 +140,20 @@
 
             <!-- Task Rule Check / Counts -->
             <div id="rule-check-container" class="space-y-2">
-                <h4 class="font-bold text-slate-900 uppercase text-[11px]">Task Rule Check &amp; Counts</h4>
+                <h4 class="font-bold text-slate-900 uppercase text-[11px]" data-i18n="rep_rule_title">Vérification des règles &amp; compteurs</h4>
                 <div id="rule-check-list" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-slate-700"></div>
             </div>
 
             <!-- 3-Column Full Conversation & Suggested Changes Table -->
             <div id="conv-table-container" class="hidden space-y-2">
-                <h4 class="font-bold text-slate-900 uppercase text-[11px]">Full conversation and suggested changes</h4>
+                <h4 class="font-bold text-slate-900 uppercase text-[11px]" data-i18n="rep_conv_table_title">Conversation complète et suggestions</h4>
                 <div class="overflow-x-auto border border-slate-200 rounded-xl">
                     <table class="w-full text-left text-xs">
                         <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[10px]">
                             <tr>
                                 <th class="py-2.5 px-3 w-28">Speaker</th>
-                                <th class="py-2.5 px-3">Original words</th>
-                                <th class="py-2.5 px-3">Suggested change and reason, if needed</th>
+                                <th class="py-2.5 px-3">Original</th>
+                                <th class="py-2.5 px-3">Correction / Suggestion</th>
                             </tr>
                         </thead>
                         <tbody id="conv-table-tbody" class="divide-y divide-slate-100 text-slate-700"></tbody>
@@ -151,10 +166,10 @@
 
     <!-- Action Buttons -->
     <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
-        <a href="/speaking" class="w-full sm:w-auto px-6 py-3 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-50 transition text-center text-sm">
-            Pratiquer une autre épreuve / Practice Again
+        <a href="/speaking" id="btn-practice-again-link" class="w-full sm:w-auto px-6 py-3 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-50 transition text-center text-sm" data-i18n="rep_practice_again">
+            Pratiquer une autre épreuve
         </a>
-        <a href="/dashboard" class="w-full sm:w-auto px-8 py-3 rounded-xl bg-brand-600 text-white font-bold hover:bg-brand-700 shadow-md transition text-center text-sm">
+        <a href="{{ '/admin' if current_user and current_user.role == 'teacher_admin' else '/dashboard' }}" class="w-full sm:w-auto px-8 py-3 rounded-xl bg-brand-600 text-white font-bold hover:bg-brand-700 shadow-md transition text-center text-sm" data-i18n="{{ 'rep_back_admin' if current_user and current_user.role == 'teacher_admin' else 'rep_go_dash' }}">
             Aller au Tableau de Bord &rarr;
         </a>
     </div>
@@ -163,20 +178,42 @@
 
 <script>
     const sessionId = "{{ session_id }}";
+    const currentUserRole = "{{ current_user.role if current_user else 'student' }}";
     let fullTranscriptPlain = "";
+    let cachedReportData = null;
 
-    if (sessionId) {
-        fetch(`/api/speaking/session/${sessionId}`)
-            .then(res => res.json())
-            .then(data => renderReport(data))
-            .catch(err => console.error("Error loading report:", err));
+    document.addEventListener('DOMContentLoaded', async () => {
+        if (!sessionId) return;
+        try {
+            const fetcher = window.apiFetch || fetch;
+            const res = await fetcher(`/api/speaking/session/${sessionId}`);
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.detail || `HTTP ${res.status}`);
+            }
+            const data = await res.json();
+            cachedReportData = data;
+            renderReport(data);
+        } catch (err) {
+            console.error("Error loading report:", err);
+            const errCard = document.getElementById('report-error-card');
+            if (errCard) {
+                document.getElementById('report-error-msg').innerText = err.message || "Erreur lors du chargement du rapport.";
+                errCard.classList.remove('hidden');
+            }
+        }
+    });
+
+    function refreshReportI18n() {
+        if (cachedReportData) renderReport(cachedReportData);
     }
 
-    function speakSnippet(text) {
-        if (!window.speechSynthesis) return;
+    function speakFromButton(btn) {
+        const text = btn.getAttribute('data-speak-text') || '';
+        if (!text || !window.speechSynthesis) return;
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
-        u.lang = 'fr-CA';
+        u.lang = 'fr-FR';
         u.rate = 0.92;
         window.speechSynthesis.speak(u);
     }
@@ -189,24 +226,50 @@
         arrow.innerText = isHidden ? '▼' : '▶';
     }
 
-    function copyFullTranscript() {
-        navigator.clipboard.writeText(fullTranscriptPlain);
-        document.getElementById('copy-btn-text').innerText = 'Copied!';
-        setTimeout(() => document.getElementById('copy-btn-text').innerText = 'Copy', 2000);
+    async function copyFullTranscript() {
+        try {
+            await navigator.clipboard.writeText(fullTranscriptPlain);
+            document.getElementById('copy-btn-text').innerText = window.t('rep_copied');
+            setTimeout(() => {
+                document.getElementById('copy-btn-text').innerText = window.t('rep_copy');
+            }, 2000);
+        } catch (e) {
+            if (window.showToast) showToast("Copie impossible dans ce navigateur.", "warning");
+        }
     }
 
     function renderReport(data) {
+        const isEn = (localStorage.getItem('tcf_lang') === 'en');
+        const esc = window.escapeHtml || (s => String(s || ''));
         const report = data.report || {};
-        const modLabel = data.module_type === 'writing' ? 'EXPRESSION ÉCRITE' : 'EXPRESSION ORALE';
-        const modeLabel = data.mode === 'mock_exam' ? 'MOCK TEST' : 'PRACTICE';
-        document.getElementById('report-module-label').innerText = `${modLabel} · ${modeLabel} · TÂCHE ${data.task_number}`;
-        document.getElementById('report-topic-title').innerText = data.topic_title || `Tâche ${data.task_number}`;
-        document.getElementById('report-date').innerText = `${data.created_at || ''} • Bonjour avec Gagan (Practice Estimate)`;
+
+        const modLabel = data.module_type === 'writing'
+            ? (isEn ? 'WRITING' : 'EXPRESSION ÉCRITE')
+            : (isEn ? 'SPEAKING' : 'EXPRESSION ORALE');
+        const modeLabel = data.mode === 'mock_exam' ? (isEn ? 'MOCK TEST' : 'EXAMEN BLANC') : (isEn ? 'PRACTICE' : 'ENTRAÎNEMENT');
+        const taskLabel = isEn ? `TASK ${data.task_number}` : `TÂCHE ${data.task_number}`;
+
+        document.getElementById('report-module-label').innerText = `${modLabel} · ${modeLabel} · ${taskLabel}`;
+        document.getElementById('report-topic-title').innerText = data.topic_title || taskLabel;
+        const studentPart = (currentUserRole === 'teacher_admin' && data.student_name) ? ` • ${isEn ? 'Student:' : 'Candidat :'} ${data.student_name}` : '';
+        document.getElementById('report-date').innerText = `${data.created_at || ''} • Bonjour avec Gagan${studentPart}`;
         document.getElementById('report-scenario').innerText = data.topic_scenario || data.topic_title || '';
+
+        const practiceLink = document.getElementById('btn-practice-again-link');
+        if (practiceLink) {
+            practiceLink.href = data.module_type === 'writing' ? `/writing?task=${data.task_number || 1}` : `/speaking?task=${data.task_number || 1}`;
+        }
+
+        // Teacher notes banner
+        const notesCard = document.getElementById('report-teacher-notes-card');
+        if (data.teacher_notes && notesCard) {
+            document.getElementById('report-teacher-notes-text').innerText = data.teacher_notes;
+            notesCard.classList.remove('hidden');
+        }
 
         if (report.insufficient_evidence) {
             document.getElementById('report-score').innerText = '—';
-            document.getElementById('report-level-pill').innerText = 'Éléments insuffisants';
+            document.getElementById('report-level-pill').innerText = isEn ? 'Insufficient evidence' : 'Éléments insuffisants';
         } else {
             document.getElementById('report-score').innerText = data.score_out_of_20;
             document.getElementById('report-level-pill').innerText = `${data.cefr_level} · NCLC ${data.nclc_score}`;
@@ -225,15 +288,15 @@
                 : (v === 'hesitant' || v === 'moderate' || v === 'adequate')
                 ? 'bg-amber-50 text-amber-800 border-amber-200'
                 : 'bg-red-50 text-red-800 border-red-200';
-            return `<span class="px-3 py-1 rounded-full text-xs font-bold border ${cls}">${k}: ${v}</span>`;
+            return `<span class="px-3 py-1 rounded-full text-xs font-bold border ${cls}">${esc(k)}: ${esc(v)}</span>`;
         }).join('');
 
         // Criterion breakdown (/5 bars)
         const criteria = report.criteria || [
-            { name: "Pronunciation", score: ((data.pronunciation_score || 14) / 4).toFixed(1), max: 5 },
-            { name: "Linguistic Mastery", score: ((data.grammar_score || 13.5) / 4).toFixed(1), max: 5 },
-            { name: "Vocabulary", score: ((data.vocabulary_score || 14) / 4).toFixed(1), max: 5 },
-            { name: "Fluency", score: ((data.fluency_score || 14) / 4).toFixed(1), max: 5 }
+            { name: "Pronunciation", score: ((data.pronunciation_score || 0) / 4).toFixed(1), max: 5 },
+            { name: "Linguistic Mastery", score: ((data.grammar_score || 0) / 4).toFixed(1), max: 5 },
+            { name: "Vocabulary", score: ((data.vocabulary_score || 0) / 4).toFixed(1), max: 5 },
+            { name: "Fluency", score: ((data.fluency_score || 0) / 4).toFixed(1), max: 5 }
         ];
         document.getElementById('criterion-grid').innerHTML = criteria.map(c => {
             const pct = Math.min(100, (c.score / c.max) * 100);
@@ -242,7 +305,7 @@
             return `
                 <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                     <div class="flex items-center justify-between text-xs font-bold">
-                        <span class="text-slate-800">${c.name}</span>
+                        <span class="text-slate-800">${esc(c.name)}</span>
                         <span class="${textColor}">${c.score} / ${c.max}</span>
                     </div>
                     <div class="w-full bg-slate-200 rounded-full h-2">
@@ -265,50 +328,50 @@
             turnsEl.innerHTML = turns.map(t => `
                 <div class="border border-slate-200 rounded-2xl p-5 space-y-4 bg-slate-50/40">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="text-xs font-black text-slate-800 uppercase">TURN ${t.turn_number}</span>
-                        <span class="px-2 py-0.5 rounded bg-red-100 text-red-800 text-[11px] font-bold">Grammaire: ${t.grammar_errors || 0}</span>
-                        <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[11px] font-bold">Vocabulaire: ${t.vocab_errors || 0}</span>
-                        ${t.pronunciation_pct ? `<span class="px-2 py-0.5 rounded bg-blue-100 text-brand-800 text-[11px] font-bold">Prononciation: ${t.pronunciation_pct}/100</span>` : ''}
+                        <span class="text-xs font-black text-slate-800 uppercase">${isEn ? 'TURN' : 'TOUR'} ${t.turn_number}</span>
+                        <span class="px-2 py-0.5 rounded bg-red-100 text-red-800 text-[11px] font-bold">${isEn ? 'Grammar' : 'Grammaire'}: ${t.grammar_errors || 0}</span>
+                        <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[11px] font-bold">${isEn ? 'Vocabulary' : 'Vocabulaire'}: ${t.vocab_errors || 0}</span>
+                        ${t.pronunciation_pct ? `<span class="px-2 py-0.5 rounded bg-blue-100 text-brand-800 text-[11px] font-bold">${isEn ? 'Pronunciation' : 'Prononciation'}: ${t.pronunciation_pct}/100</span>` : ''}
                     </div>
 
                     <div class="p-3.5 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-700">
-                        <div class="text-[10px] font-bold uppercase text-slate-500 mb-0.5">EXAMINER / CONSIGNE</div>
-                        <div>${t.examiner_prompt}</div>
+                        <div class="text-[10px] font-bold uppercase text-slate-500 mb-0.5">${isEn ? 'EXAMINER / PROMPT' : 'EXAMINATEUR / CONSIGNE'}</div>
+                        <div>${esc(t.examiner_prompt)}</div>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="p-4 rounded-xl bg-red-50/70 border border-red-200 space-y-1.5">
-                            <div class="text-[10px] font-extrabold uppercase text-red-700">YOUR ANSWER · Erreur / Error</div>
-                            <div class="text-xs text-slate-800 leading-relaxed">${t.highlighted_original_html || t.original_text}</div>
+                            <div class="text-[10px] font-extrabold uppercase text-red-700">${isEn ? 'YOUR ANSWER · Error' : 'VOTRE RÉPONSE · Erreur'}</div>
+                            <div class="text-xs text-slate-800 leading-relaxed">${t.highlighted_original_html || esc(t.original_text)}</div>
                         </div>
                         <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-1.5">
-                            <div class="text-[10px] font-extrabold uppercase text-emerald-700">CORRECTED VERSION · Correction</div>
-                            <div class="text-xs text-slate-800 leading-relaxed">${t.highlighted_corrected_html || t.corrected_text}</div>
+                            <div class="text-[10px] font-extrabold uppercase text-emerald-700">${isEn ? 'CORRECTED VERSION' : 'VERSION CORRIGÉE'}</div>
+                            <div class="text-xs text-slate-800 leading-relaxed">${t.highlighted_corrected_html || esc(t.corrected_text)}</div>
                         </div>
                     </div>
 
                     ${t.errors && t.errors.length > 0 ? `
                         <div class="space-y-2 pt-1">
-                            <div class="text-[11px] font-extrabold uppercase text-slate-500">${t.errors.length} ERROR(S) IN THIS ANSWER</div>
+                            <div class="text-[11px] font-extrabold uppercase text-slate-500">${t.errors.length} ${isEn ? 'ERROR(S) IN THIS ANSWER' : 'ERREUR(S) RELEVÉE(S)'}</div>
                             ${t.errors.map(err => `
                                 <div class="p-3.5 rounded-xl bg-white border border-slate-200 flex items-start justify-between gap-3">
                                     <div class="space-y-1 text-xs">
-                                        <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px] uppercase">${err.category || 'grammaire'}</span>
-                                        <div class="text-red-700 font-semibold">✕ Erreur / Error : « ${err.original} »</div>
-                                        <div class="text-emerald-700 font-bold">✓ Correction : « ${err.correction} »</div>
-                                        <div class="text-slate-600 text-[11px]">💡 ${err.explanation}</div>
+                                        <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px] uppercase">${esc(err.category || 'grammaire')}</span>
+                                        <div class="text-red-700 font-semibold">✕ ${isEn ? 'Error:' : 'Erreur :'} « ${esc(err.original)} »</div>
+                                        <div class="text-emerald-700 font-bold">✓ Correction : « ${esc(err.correction)} »</div>
+                                        <div class="text-slate-600 text-[11px]">💡 ${esc(err.explanation)}</div>
                                     </div>
-                                    <button onclick="speakSnippet('${(err.correction || '').replace(/'/g, "\\'")}')" title="Écouter la correction" class="p-2 rounded-full border border-slate-200 hover:bg-blue-50 text-brand-700 shrink-0">
+                                    <button type="button" data-speak-text="${esc(err.correction || '')}" onclick="speakFromButton(this)" title="Listen" class="p-2 rounded-full border border-slate-200 hover:bg-blue-50 text-brand-700 shrink-0">
                                         🔊
                                     </button>
                                 </div>
                             `).join('')}
                         </div>
-                    ` : `<div class="text-xs text-emerald-700 font-semibold">✅ Aucune erreur majeure détectée dans ce tour.</div>`}
+                    ` : `<div class="text-xs text-emerald-700 font-semibold">✅ ${isEn ? 'No major error detected in this turn.' : 'Aucune erreur majeure détectée dans ce tour.'}</div>`}
                 </div>
             `).join('');
         } else {
-            turnsEl.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 text-xs text-slate-600">${data.feedback_summary || 'Aucune transcription détaillée disponible.'}</div>`;
+            turnsEl.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 text-xs text-slate-600 whitespace-pre-line">${esc(data.feedback_summary || 'Aucune transcription détaillée disponible.')}</div>`;
         }
 
         // Full transcript box
@@ -319,7 +382,7 @@
             fullTranscriptPlain = data.text_submission;
             document.getElementById('full-transcript-box').innerText = fullTranscriptPlain;
         } else {
-            document.getElementById('full-transcript-box').innerText = 'Session enregistrée.';
+            document.getElementById('full-transcript-box').innerText = isEn ? 'Session saved.' : 'Session enregistrée.';
         }
 
         // Full evaluation report section (French first, then English)
@@ -331,9 +394,9 @@
         // Rule check or counts
         const ruleListEl = document.getElementById('rule-check-list');
         if (report.task_rule_check) {
-            ruleListEl.innerHTML = report.task_rule_check.map(r => `<div>• ${r}</div>`).join('');
+            ruleListEl.innerHTML = report.task_rule_check.map(r => `<div>• ${esc(r)}</div>`).join('');
         } else if (report.counts) {
-            ruleListEl.innerHTML = Object.entries(report.counts).map(([k, v]) => `<div>• <strong>${k}:</strong> ${v}</div>`).join('');
+            ruleListEl.innerHTML = Object.entries(report.counts).map(([k, v]) => `<div>• <strong>${esc(k)}:</strong> ${esc(v)}</div>`).join('');
         }
 
         // 3-column conversation table
@@ -341,9 +404,9 @@
             document.getElementById('conv-table-container').classList.remove('hidden');
             document.getElementById('conv-table-tbody').innerHTML = report.conversation_table.map(row => `
                 <tr>
-                    <td class="py-2.5 px-3 font-bold text-slate-800">${row.speaker}</td>
-                    <td class="py-2.5 px-3">${row.original}</td>
-                    <td class="py-2.5 px-3 text-emerald-800 font-medium">${row.suggested_change || ''}</td>
+                    <td class="py-2.5 px-3 font-bold text-slate-800">${esc(row.speaker)}</td>
+                    <td class="py-2.5 px-3">${esc(row.original)}</td>
+                    <td class="py-2.5 px-3 text-emerald-800 font-medium">${esc(row.suggested_change || '')}</td>
                 </tr>
             `).join('');
         }

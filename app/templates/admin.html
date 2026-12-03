@@ -32,7 +32,7 @@
 
     <!-- Admin Tabs -->
     <div class="border-b border-slate-200">
-        <nav class="flex space-x-4 sm:space-x-8 text-sm font-bold">
+        <nav class="flex flex-wrap gap-4 sm:gap-8 text-sm font-bold">
             <button onclick="switchAdminTab('topics')" id="atab-topics" class="py-3 px-1 border-b-2 border-brand-600 text-brand-600 flex items-center space-x-2">
                 <i data-lucide="book-open" class="w-4 h-4"></i>
                 <span data-i18n="admin_tab_topics">Banque de Sujets & Questions</span>
@@ -64,17 +64,16 @@
                     <option value="writing">Expression Écrite (Writing)</option>
                 </select>
             </div>
-            <span class="text-xs text-slate-400" id="admin-topic-count">0 sujet(s) actif(s)</span>
+            <span class="text-xs text-slate-400" id="admin-topic-count">0</span>
         </div>
 
         <div id="admin-topics-list" class="space-y-4">
-            <!-- Dynamically populated topics cards -->
-            <div class="p-8 text-center text-slate-400 text-xs">Chargement des sujets...</div>
+            <div class="p-8 text-center text-slate-400 text-xs">...</div>
         </div>
 
     </div>
 
-    <!-- TAB 2: AI Prompt & Silence Settings -->
+    <!-- TAB 2: AI Prompt, Silence & Security Settings -->
     <div id="section-prompts" class="hidden space-y-6">
         <div class="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200 space-y-6">
             <div class="space-y-1">
@@ -93,7 +92,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="space-y-1">
                         <label class="text-xs font-bold text-slate-700" data-i18n="admin_silence_label">Délai avant relance en cas de silence (secondes) :</label>
-                        <input type="number" id="setting-silence-seconds" value="25" class="w-full p-2.5 text-xs rounded-xl border border-slate-300">
+                        <input type="number" min="10" max="60" id="setting-silence-seconds" value="25" class="w-full p-2.5 text-xs rounded-xl border border-slate-300">
                     </div>
                     <div class="space-y-1">
                         <label class="text-xs font-bold text-slate-700" data-i18n="admin_openai_label">Clé API OpenAI (Optionnelle) :</label>
@@ -106,14 +105,35 @@
                 </button>
             </div>
         </div>
+
+        <!-- Teacher Password Security Card -->
+        <div class="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200 space-y-4">
+            <h3 class="text-base font-bold text-slate-900 flex items-center space-x-2">
+                <i data-lucide="key-round" class="w-4 h-4 text-brand-600"></i>
+                <span data-i18n="admin_pw_section_title">Changer le mot de passe Professeur</span>
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                <div class="space-y-1">
+                    <label class="font-bold text-slate-700" data-i18n="admin_pw_current">Mot de passe actuel :</label>
+                    <input type="password" id="admin-current-pw" placeholder="••••••••" class="w-full p-2.5 rounded-xl border border-slate-300">
+                </div>
+                <div class="space-y-1">
+                    <label class="font-bold text-slate-700" data-i18n="admin_pw_new">Nouveau mot de passe :</label>
+                    <input type="password" id="admin-new-pw" placeholder="Ex: GaganNew@2026" class="w-full p-2.5 rounded-xl border border-slate-300">
+                </div>
+            </div>
+            <button type="button" onclick="changeAdminPassword()" class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs shadow transition" data-i18n="admin_pw_save">
+                Mettre à jour le mot de passe
+            </button>
+        </div>
     </div>
 
     <!-- TAB 3: Student Evaluations Review & Overrides -->
     <div id="section-evaluations" class="hidden space-y-6">
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="font-bold text-slate-900 text-sm">Évaluations Récentes des Candidats / Student Scores</h3>
-                <span class="text-xs text-slate-400">Cliquez pour réécouter ou réviser la note</span>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-slate-900 text-sm" data-i18n="admin_eval_title">Évaluations Récentes des Candidats</h3>
+                <span class="text-xs text-slate-400" data-i18n="admin_eval_hint">Cliquez sur Voir pour ouvrir le rapport complet ou ajuster la note</span>
             </div>
 
             <div id="admin-evaluations-table-container" class="overflow-x-auto text-xs">
@@ -125,7 +145,7 @@
     <!-- TAB 4: Students Management -->
     <div id="section-students" class="hidden space-y-6">
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
-            <h3 class="font-bold text-slate-900 text-sm">Comptes Étudiants Inscrits / Enrolled Students</h3>
+            <h3 class="font-bold text-slate-900 text-sm" data-i18n="admin_students_title">Comptes Étudiants Inscrits</h3>
             <div id="admin-students-table-container" class="overflow-x-auto text-xs">
                 <!-- Dynamically populated -->
             </div>
@@ -143,7 +163,7 @@
         </div>
 
         <form id="form-new-topic" onsubmit="handleCreateTopic(event)" class="space-y-3 text-xs">
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label class="font-bold text-slate-700">Module</label>
                     <select id="modal-module-type" class="w-full p-2 border rounded-lg mt-1">
@@ -166,30 +186,49 @@
                 <input type="text" id="modal-title" required class="w-full p-2 border rounded-lg mt-1" placeholder="Ex: Week 2 - Personal Background & Leisure">
             </div>
 
-            <div>
-                <label class="font-bold text-slate-700">Numéro de Semaine / Week Number</label>
-                <input type="number" id="modal-week" value="1" class="w-full p-2 border rounded-lg mt-1">
-            </div>
-
-            <div>
-                <label class="font-bold text-slate-700">Scénario / Consigne détaillée (French Scenario)</label>
-                <textarea id="modal-scenario" rows="4" class="w-full p-2 border rounded-lg mt-1" placeholder="Scénario du jeu de rôle ou sujet de discussion..."></textarea>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                    <label class="font-bold text-slate-700">Temps d'examen / Duration (seconds)</label>
-                    <input type="number" id="modal-exam-time" value="120" class="w-full p-2 border rounded-lg mt-1">
+                    <label class="font-bold text-slate-700">Semaine / Week #</label>
+                    <input type="number" id="modal-week" value="1" min="1" class="w-full p-2 border rounded-lg mt-1">
                 </div>
                 <div>
-                    <label class="font-bold text-slate-700">Niveau de difficulté / Difficulty</label>
+                    <label class="font-bold text-slate-700">Prép. / Prep (sec)</label>
+                    <input type="number" id="modal-prep-time" value="0" min="0" class="w-full p-2 border rounded-lg mt-1">
+                </div>
+                <div>
+                    <label class="font-bold text-slate-700">Durée / Duration (sec)</label>
+                    <input type="number" id="modal-exam-time" value="120" min="30" class="w-full p-2 border rounded-lg mt-1">
+                </div>
+            </div>
+
+            <div>
+                <label class="font-bold text-slate-700">Scénario / Consigne principale (Scenario / Doc A)</label>
+                <textarea id="modal-scenario" rows="3" class="w-full p-2 border rounded-lg mt-1" placeholder="Scénario du jeu de rôle ou sujet / Document A..."></textarea>
+            </div>
+
+            <div>
+                <label class="font-bold text-slate-700">Document B (Optionnel — Writing Task 3)</label>
+                <textarea id="modal-document-b" rows="2" class="w-full p-2 border rounded-lg mt-1" placeholder="Texte du Document B pour comparer deux points de vue..."></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="font-bold text-slate-700">Min Mots (Writing)</label>
+                    <input type="number" id="modal-min-words" value="0" min="0" class="w-full p-2 border rounded-lg mt-1">
+                </div>
+                <div>
+                    <label class="font-bold text-slate-700">Max Mots (Writing)</label>
+                    <input type="number" id="modal-max-words" value="0" min="0" class="w-full p-2 border rounded-lg mt-1">
+                </div>
+                <div>
+                    <label class="font-bold text-slate-700">Difficulté / Difficulty</label>
                     <input type="text" id="modal-difficulty" value="Intermédiaire (B1-B2)" class="w-full p-2 border rounded-lg mt-1">
                 </div>
             </div>
 
             <div class="pt-3 flex justify-end space-x-2">
-                <button type="button" onclick="closeTopicModal()" class="px-4 py-2 border rounded-lg">Annuler</button>
-                <button type="submit" class="px-5 py-2 bg-brand-600 text-white font-bold rounded-lg">Créer le Sujet</button>
+                <button type="button" onclick="closeTopicModal()" class="px-4 py-2 border rounded-lg">Annuler / Cancel</button>
+                <button type="submit" class="px-5 py-2 bg-brand-600 text-white font-bold rounded-lg">Créer le Sujet / Create</button>
             </div>
         </form>
     </div>
@@ -216,13 +255,13 @@
             </div>
 
             <div class="pt-2 flex justify-end space-x-2">
-                <button onclick="closeQuestionModal()" class="px-4 py-2 border rounded-lg">Annuler</button>
-                <button onclick="handleBatchUploadQuestions()" class="px-5 py-2 bg-brand-600 text-white font-bold rounded-lg">Ajouter les Questions</button>
+                <button onclick="closeQuestionModal()" class="px-4 py-2 border rounded-lg">Annuler / Cancel</button>
+                <button onclick="handleBatchUploadQuestions()" class="px-5 py-2 bg-brand-600 text-white font-bold rounded-lg">Ajouter / Add</button>
             </div>
         </div>
     </div>
 </div>
 
 <!-- Admin Controller Script -->
-<script src="/static/js/admin.js"></script>
+<script src="/static/js/admin.js?v=20261204"></script>
 {% endblock %}

@@ -11,9 +11,28 @@ from app.config import UPLOADS_DIR
 
 router = APIRouter(prefix="/api/speaking", tags=["speaking"])
 
+@router.get("/config")
+def get_speaking_config(request: Request):
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT value FROM settings WHERE key = 'silence_seconds'")
+    row = cursor.fetchone()
+    conn.close()
+    try:
+        silence = max(10, min(60, int(row["value"]))) if row and row["value"] else 25
+    except ValueError:
+        silence = 25
+    return {"silence_seconds": silence}
+
 @router.post("/turn")
-def speaking_turn(req: SpeakingTurnRequest):
-    """Processes a conversational turn or a >25-second silence prompt."""
+def speaking_turn(req: SpeakingTurnRequest, request: Request):
+    """Processes a conversational turn or a silence relance prompt."""
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required")
     result = generate_examiner_reply(
         topic_id=req.topic_id,
         task_number=req.task_number,
@@ -79,6 +98,10 @@ def finish_speaking_session(req: SpeakingFinishRequest, request: Request):
         json.dumps(eval_result["report_json"], ensure_ascii=False)
     ))
     eval_id = cursor.lastrowid
+
+    if eval_result["cefr_level"] in {"A1", "A2", "B1", "B1+", "B2", "B2+", "C1", "C2"}:
+        cursor.execute("UPDATE users SET current_level = ? WHERE id = ?", (eval_result["cefr_level"], actual_user_id))
+
     conn.commit()
     conn.close()
 
@@ -96,10 +119,10 @@ def get_session_evaluation(session_id: int, request: Request):
     conn = get_db()
     cursor = conn.cursor()
     cursor.execute("""
-    SELECT s.*, e.*, t.title as topic_title, t.scenario as topic_scenario, u.name as student_name
+    SELECT s.*, e.*, COALESCE(t.title, 'Sujet TCF') as topic_title, COALESCE(t.scenario, '') as topic_scenario, u.name as student_name
     FROM sessions s
     JOIN evaluations e ON s.id = e.session_id
-    JOIN topics t ON s.topic_id = t.id
+    LEFT JOIN topics t ON s.topic_id = t.id
     JOIN users u ON s.user_id = u.id
     WHERE s.id = ?
     """, (session_id,))

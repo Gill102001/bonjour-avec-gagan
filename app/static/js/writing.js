@@ -23,6 +23,10 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 async function selectWritingTask(taskNum) {
+    // Save current editor content before switching away
+    if (document.getElementById('essay-editor')) {
+        autoSaveDraft();
+    }
     currentWritingTaskNumber = taskNum;
 
     // Update tab styles
@@ -37,33 +41,38 @@ async function selectWritingTask(taskNum) {
 
     // Load from API
     try {
-        const res = await fetch(`/api/topics/?module=writing&task_number=${taskNum}`);
+        const fetcher = window.apiFetch || fetch;
+        const res = await fetcher(`/api/topics/?module=writing&task_number=${taskNum}`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         if (data.topics && data.topics.length > 0) {
             currentWritingTopic = data.topics[0];
             renderWritingSubject(currentWritingTopic);
+        } else {
+            currentWritingTopic = null;
         }
     } catch (e) {
         console.error("Failed to load writing topic:", e);
+        if (window.showToast) showToast("Erreur lors du chargement du sujet.", "error");
     }
 
     // Restore draft from localStorage if available
     const savedDraft = localStorage.getItem(`tcf_writing_task_${taskNum}`);
-    if (savedDraft) {
-        document.getElementById('essay-editor').value = savedDraft;
-        updateWordCount();
-    } else {
-        document.getElementById('essay-editor').value = "";
-        updateWordCount();
-    }
+    document.getElementById('essay-editor').value = savedDraft || "";
+    updateWordCount();
+}
+
+function refreshWritingI18n() {
+    if (currentWritingTopic) renderWritingSubject(currentWritingTopic);
+    updateWordCount();
 }
 
 function renderWritingSubject(topic) {
-    document.getElementById('wtask-badge').innerText = `TÂCHE ${topic.task_number}`;
+    const isEn = (localStorage.getItem('tcf_lang') === 'en');
+    document.getElementById('wtask-badge').innerText = isEn ? `TASK ${topic.task_number}` : `TÂCHE ${topic.task_number}`;
     document.getElementById('wtask-title').innerText = topic.title;
     document.getElementById('wtask-scenario').innerText = topic.scenario || "";
-    document.getElementById('wtask-word-range').innerText = `${topic.min_words} à ${topic.max_words} mots`;
-    document.getElementById('word-status-text').innerText = `Consigne officielle : ${topic.min_words} à ${topic.max_words} mots`;
+    document.getElementById('wtask-word-range').innerText = isEn ? `${topic.min_words} to ${topic.max_words} words` : `${topic.min_words} à ${topic.max_words} mots`;
 
     const docBContainer = document.getElementById('document-b-container');
     if (topic.document_b) {
@@ -87,13 +96,13 @@ function updateWordCount() {
 
     if (count < min) {
         badge.className = "px-4 py-2 rounded-xl text-xs font-extrabold flex items-center space-x-2 bg-amber-50 text-amber-800 border border-amber-200";
-        document.getElementById('word-status-text').innerText = `Trop court (manque ${min - count} mots pour le seuil minimum)`;
+        document.getElementById('word-status-text').innerText = window.t('wrt_short', { n: min - count });
     } else if (max > 0 && count > (max + 15)) {
         badge.className = "px-4 py-2 rounded-xl text-xs font-extrabold flex items-center space-x-2 bg-red-50 text-red-800 border border-red-200";
-        document.getElementById('word-status-text').innerText = `Dépassement de consigne (${count - max} mots au-dessus du plafond)`;
+        document.getElementById('word-status-text').innerText = window.t('wrt_over', { n: count - max });
     } else {
         badge.className = "px-4 py-2 rounded-xl text-xs font-extrabold flex items-center space-x-2 bg-emerald-50 text-emerald-800 border border-emerald-200";
-        document.getElementById('word-status-text').innerText = `✅ Longueur idéale conforme aux critères TCF`;
+        document.getElementById('word-status-text').innerText = window.t('wrt_ideal');
     }
 }
 
@@ -109,11 +118,18 @@ function insertChar(char) {
 }
 
 function autoSaveDraft() {
-    const text = document.getElementById('essay-editor').value;
-    if (text) {
-        localStorage.setItem(`tcf_writing_task_${currentWritingTaskNumber}`, text);
+    const editor = document.getElementById('essay-editor');
+    if (!editor) return;
+    const text = editor.value;
+    const key = `tcf_writing_task_${currentWritingTaskNumber}`;
+    if (text && text.trim().length > 0) {
+        localStorage.setItem(key, text);
         const ind = document.getElementById('autosave-text');
-        ind.innerText = "Sauvegardé à " + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        if (ind) {
+            ind.innerText = `${window.t('wrt_saved_at')} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+        }
+    } else {
+        localStorage.removeItem(key);
     }
 }
 
@@ -121,15 +137,20 @@ function startWritingTimer() {
     clearInterval(writingTimerInterval);
     writingTimerInterval = setInterval(() => {
         writingSecondsLeft--;
-        const mins = Math.floor(writingSecondsLeft / 60);
-        const secs = writingSecondsLeft % 60;
+        const mins = Math.floor(Math.max(0, writingSecondsLeft) / 60);
+        const secs = Math.max(0, writingSecondsLeft) % 60;
         document.getElementById('writing-timer').innerText = 
             `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 
         if (writingSecondsLeft <= 0) {
             clearInterval(writingTimerInterval);
-            alert("Temps officiel écoulé ! Soumission automatique en cours...");
-            submitWriting();
+            const hasText = document.getElementById('essay-editor').value.trim().length > 0;
+            if (hasText) {
+                if (window.showToast) showToast("Temps officiel écoulé ! Soumission en cours...", "warning");
+                submitWriting();
+            } else {
+                if (window.showToast) showToast(window.t('wrt_empty_err'), "warning");
+            }
         }
     }, 1000);
 }
@@ -137,37 +158,44 @@ function startWritingTimer() {
 async function submitWriting() {
     const text = document.getElementById('essay-editor').value.trim();
     if (!text) {
-        alert("Veuillez rédiger votre texte avant de le soumettre.");
+        if (window.showToast) showToast(window.t('wrt_empty_err'), "warning");
+        else alert(window.t('wrt_empty_err'));
         return;
     }
 
     const btn = document.getElementById('btn-submit-writing');
+    const originalBtnHtml = btn.innerHTML;
     btn.disabled = true;
-    btn.innerHTML = `<span class="animate-spin mr-2">⏳</span> Analyse IA en cours...`;
+    btn.innerHTML = `<span class="animate-spin mr-2">⏳</span><span>${window.escapeHtml(window.t('wrt_submitting'))}</span>`;
 
     try {
-        const res = await fetch('/api/writing/submit', {
+        const fetcher = window.apiFetch || fetch;
+        const res = await fetcher('/api/writing/submit', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                user_id: 2, // Hitesh Sharma
                 topic_id: currentWritingTopic ? currentWritingTopic.id : 6,
                 task_number: currentWritingTaskNumber,
                 mode: "practice",
                 text: text,
-                duration_seconds: 3600 - writingSecondsLeft
+                duration_seconds: Math.max(1, 3600 - writingSecondsLeft)
             })
         });
 
+        if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.detail || `HTTP ${res.status}`);
+        }
+
         const data = await res.json();
-        // Clear saved draft
+        // Clear saved draft ONLY after confirmed success
         localStorage.removeItem(`tcf_writing_task_${currentWritingTaskNumber}`);
-        // Redirect to report view
         window.location.href = `/report?session_id=${data.session_id}`;
     } catch (err) {
         console.error("Submission failed:", err);
-        alert("Erreur lors de la soumission.");
+        if (window.showToast) showToast("Erreur lors de la soumission : " + (err.message || ""), "error");
         btn.disabled = false;
-        btn.innerText = "Soumettre pour Évaluation IA";
+        btn.innerHTML = originalBtnHtml;
+        if (window.lucide) lucide.createIcons();
     }
 }

@@ -4,8 +4,9 @@ from datetime import datetime
 from app.config import DB_PATH, DEFAULT_EXAMINER_PROMPT
 
 def get_db():
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=15.0)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
 def init_db():
@@ -135,29 +136,31 @@ def init_db():
 def seed_initial_data(conn):
     cursor = conn.cursor()
 
-    # 1. Default settings
-    cursor.execute("SELECT COUNT(*) FROM settings")
-    if cursor.fetchone()[0] == 0:
-        cursor.execute("INSERT INTO settings (key, value) VALUES (?, ?)", ("examiner_prompt", DEFAULT_EXAMINER_PROMPT))
-        cursor.execute("INSERT INTO settings (key, value) VALUES (?, ?)", ("openai_api_key", ""))
-        cursor.execute("INSERT INTO settings (key, value) VALUES (?, ?)", ("azure_speech_key", ""))
-        cursor.execute("INSERT INTO settings (key, value) VALUES (?, ?)", ("silence_seconds", "25"))
-    else:
-        cursor.execute("UPDATE settings SET value = '25' WHERE key = 'silence_seconds' AND value = '15'")
-        cursor.execute("UPDATE settings SET value = ? WHERE key = 'examiner_prompt'", (DEFAULT_EXAMINER_PROMPT,))
+    # 1. Default settings (insert only missing keys so admin edits persist across restarts)
+    for k, v in [
+        ("examiner_prompt", DEFAULT_EXAMINER_PROMPT),
+        ("openai_api_key", ""),
+        ("azure_speech_key", ""),
+        ("silence_seconds", "25"),
+    ]:
+        cursor.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", (k, v))
 
     # 2. Default Admin User (Gagandeep Kaur) & remove old sample Hitesh user
     cursor.execute("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE email = 'hitesh.sharma@example.com')")
     cursor.execute("DELETE FROM users WHERE email = 'hitesh.sharma@example.com'")
 
+    import hashlib
+    default_admin_hash = hashlib.sha256("gagan_tcf_salt_Gagan@2026".encode("utf-8")).hexdigest()
+
     cursor.execute("SELECT COUNT(*) FROM users WHERE role = 'teacher_admin'")
     if cursor.fetchone()[0] == 0:
         cursor.execute("""
-        INSERT INTO users (name, email, role, target_nclc, current_level)
-        VALUES ('Gagandeep Kaur', 'gagan@bonjouravecgagan.com', 'teacher_admin', 10, 'C2')
-        """)
+        INSERT INTO users (name, email, password_hash, role, target_nclc, current_level)
+        VALUES ('Gagandeep Kaur', 'gagan@bonjouravecgagan.com', ?, 'teacher_admin', 10, 'C2')
+        """, (default_admin_hash,))
     else:
         cursor.execute("UPDATE users SET name = 'Gagandeep Kaur' WHERE email = 'gagan@bonjouravecgagan.com'")
+        cursor.execute("UPDATE users SET password_hash = ? WHERE role = 'teacher_admin' AND (password_hash IS NULL OR password_hash = '')", (default_admin_hash,))
 
     # 3. Default Topics
     cursor.execute("SELECT COUNT(*) FROM topics")

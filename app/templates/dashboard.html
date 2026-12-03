@@ -12,12 +12,16 @@
                 {{ current_user.name[:2] if current_user else 'ST' }}
             </div>
             <div>
-                <div class="flex items-center space-x-2">
+                <div class="flex flex-wrap items-center gap-2">
                     <h1 class="text-2xl font-bold text-slate-900" id="dash-student-name">{{ current_user.name if current_user else 'Étudiant' }}</h1>
+                    {% if current_user and current_user.role == 'teacher_admin' %}
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800" data-i18n="dash_teacher_badge">Compte Enseignant / Admin</span>
+                    {% else %}
                     <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-brand-800" data-i18n="dash_candidate_tag">Candidat TCF Canada</span>
+                    {% endif %}
                 </div>
-                <p class="text-xs text-slate-500 mt-1">
-                    Canada PR (Express Entry) • Monitored with <span class="font-bold text-slate-700">Bonjour avec Gagan</span>
+                <p class="text-xs text-slate-500 mt-1" data-i18n="dash_pr_sub">
+                    Immigration Canada (Entrée Express) • Suivi avec Bonjour avec Gagan
                 </p>
             </div>
         </div>
@@ -26,14 +30,14 @@
         <div class="flex items-center space-x-4">
             <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-center">
                 <div class="text-[10px] font-bold uppercase text-slate-400" data-i18n="dash_current_tag">Niveau Actuel Estimé</div>
-                <div class="text-2xl font-black text-brand-700 mt-0.5" id="dash-current-nclc">NCLC 6</div>
-                <div class="text-[11px] text-slate-500 font-semibold" id="dash-current-cefr">Intermédiaire (B1+)</div>
+                <div class="text-2xl font-black text-brand-700 mt-0.5" id="dash-current-nclc">--</div>
+                <div class="text-[11px] text-slate-500 font-semibold" id="dash-current-cefr" data-i18n="dash_not_assessed">Non évalué</div>
             </div>
 
             <div class="bg-red-50 border border-red-200 rounded-2xl p-4 text-center">
                 <div class="text-[10px] font-bold uppercase text-canadian-600" data-i18n="dash_target_tag">Objectif Visé</div>
                 <div class="text-2xl font-black text-canadian-600 mt-0.5" id="dash-target-nclc">NCLC 7+</div>
-                <div class="text-[11px] text-red-600 font-semibold">B2 Autonome</div>
+                <div class="text-[11px] text-red-600 font-semibold" data-i18n="dash_b2_label">B2 Autonome</div>
             </div>
         </div>
     </div>
@@ -104,10 +108,13 @@
                     <i data-lucide="trending-up" class="w-5 h-5 text-brand-600"></i>
                     <h3 class="font-bold text-slate-900" data-i18n="dash_progress_title">Évolution du Score & du NCLC</h3>
                 </div>
-                <span class="text-xs font-semibold text-slate-400">Score History</span>
+                <span class="text-xs font-semibold text-slate-400" data-i18n="dash_chart_history">Historique des scores</span>
             </div>
-            <div class="h-64">
+            <div id="progress-chart-wrapper" class="h-64 relative">
                 <canvas id="progressChart"></canvas>
+                <div id="progress-chart-empty" class="hidden absolute inset-0 flex items-center justify-center text-xs text-slate-400 italic bg-slate-50/70 rounded-xl" data-i18n="dash_chart_empty">
+                    Faites un premier test pour afficher votre courbe de progression
+                </div>
             </div>
         </div>
 
@@ -137,7 +144,7 @@
                 <h3 data-i18n="dash_frequent_mistakes">Erreurs Fréquemment Répétées</h3>
             </div>
             <div id="dash-mistakes-container" class="space-y-2.5 text-xs">
-                <div class="text-slate-400 italic">Chargement des erreurs fréquentes...</div>
+                <div class="text-slate-400 italic" data-i18n="dash_no_mistakes">Aucune faute récurrente enregistrée.</div>
             </div>
         </div>
 
@@ -148,8 +155,8 @@
                 <h3 data-i18n="dash_teacher_recom">Feedback de Gagandeep Kaur (Professeure)</h3>
             </div>
             <div id="dash-teacher-feedback-box" class="space-y-3 text-xs text-slate-700 leading-relaxed">
-                <div class="p-4 bg-white rounded-xl border border-brand-200/60 text-slate-500 italic">
-                    Aucun message personnel de votre professeure pour le moment. Continuez vos exercices !
+                <div class="p-4 bg-white rounded-xl border border-brand-200/60 text-slate-500 italic" data-i18n="dash_no_feedback">
+                    Aucun feedback personnel de votre professeure pour le moment.
                 </div>
             </div>
         </div>
@@ -170,18 +177,18 @@
             <table class="w-full text-left text-xs">
                 <thead>
                     <tr class="text-slate-400 uppercase tracking-wider border-b border-slate-100">
-                        <th class="py-3 px-4 font-bold">Date</th>
-                        <th class="py-3 px-4 font-bold">Module</th>
-                        <th class="py-3 px-4 font-bold">Tâche</th>
-                        <th class="py-3 px-4 font-bold">Thématique / Topic</th>
+                        <th class="py-3 px-4 font-bold" data-i18n="dash_th_date">Date</th>
+                        <th class="py-3 px-4 font-bold" data-i18n="dash_th_module">Module</th>
+                        <th class="py-3 px-4 font-bold" data-i18n="dash_th_task">Tâche</th>
+                        <th class="py-3 px-4 font-bold" data-i18n="dash_th_topic">Thématique</th>
                         <th class="py-3 px-4 font-bold">NCLC / CEFR</th>
-                        <th class="py-3 px-4 font-bold">Score /20</th>
-                        <th class="py-3 px-4 font-bold text-right">Action</th>
+                        <th class="py-3 px-4 font-bold" data-i18n="dash_th_score">Score /20</th>
+                        <th class="py-3 px-4 font-bold text-right" data-i18n="dash_th_action">Action</th>
                     </tr>
                 </thead>
                 <tbody id="dash-sessions-tbody" class="divide-y divide-slate-100 text-slate-700">
                     <tr>
-                        <td colspan="7" class="py-4 text-center text-slate-400 italic">Chargement de l'historique...</td>
+                        <td colspan="7" class="py-4 text-center text-slate-400 italic" data-i18n="dash_no_sessions">Chargement...</td>
                     </tr>
                 </tbody>
             </table>
@@ -191,5 +198,5 @@
 </div>
 
 <!-- Dashboard Controller -->
-<script src="/static/js/dashboard.js"></script>
+<script src="/static/js/dashboard.js?v=20261204"></script>
 {% endblock %}

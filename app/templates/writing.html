@@ -9,8 +9,8 @@
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         
         <!-- Task Navigator Tabs -->
-        <div class="flex items-center space-x-2">
-            <span class="text-xs font-bold uppercase text-slate-400 mr-2" data-i18n="speaking_task_label">Épreuve :</span>
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold uppercase text-slate-400 mr-1" data-i18n="speaking_task_label">Épreuve :</span>
             <button onclick="selectWritingTask(1)" id="wtab-task-1" class="px-4 py-2 rounded-xl font-bold text-xs transition border flex items-center space-x-1.5 bg-emerald-600 text-white border-emerald-600 shadow-sm">
                 <span data-i18n="writing_wtab1">Tâche 1 (Message : 60-120m)</span>
             </button>
@@ -51,7 +51,7 @@
         </div>
 
         <!-- Subject Text -->
-        <div class="text-sm text-slate-700 leading-relaxed space-y-2" id="wtask-scenario">
+        <div class="text-sm text-slate-700 leading-relaxed space-y-2 whitespace-pre-line" id="wtask-scenario">
             Vous avez reçu une invitation au mariage de votre ami(e) québécois(e)...
         </div>
 
@@ -59,9 +59,9 @@
         <div id="document-b-container" class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
             <div class="font-bold text-slate-900 flex items-center space-x-1.5">
                 <i data-lucide="file-text" class="w-3.5 h-3.5 text-brand-600"></i>
-                <span>Document B (Point de vue contradictoire) :</span>
+                <span data-i18n="wrt_doc_b">Document B (Point de vue contradictoire) :</span>
             </div>
-            <p id="document-b-text" class="italic text-slate-600"></p>
+            <p id="document-b-text" class="italic text-slate-600 whitespace-pre-line"></p>
         </div>
     </div>
 
@@ -72,20 +72,20 @@
             <span data-i18n="writing_accents_label">Caractères français :</span>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
-            <button onclick="insertChar('é')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">é</button>
-            <button onclick="insertChar('è')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">è</button>
-            <button onclick="insertChar('ê')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">ê</button>
-            <button onclick="insertChar('à')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">à</button>
-            <button onclick="insertChar('â')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">â</button>
-            <button onclick="insertChar('ç')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">ç</button>
-            <button onclick="insertChar('î')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">î</button>
-            <button onclick="insertChar('ï')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">ï</button>
-            <button onclick="insertChar('ô')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">ô</button>
-            <button onclick="insertChar('ù')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">ù</button>
-            <button onclick="insertChar('û')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">û</button>
-            <button onclick="insertChar('œ')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">œ</button>
-            <button onclick="insertChar('« ')" class="px-2 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">«</button>
-            <button onclick="insertChar(' »')" class="px-2 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">»</button>
+            <button type="button" onclick="insertChar('é')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">é</button>
+            <button type="button" onclick="insertChar('è')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">è</button>
+            <button type="button" onclick="insertChar('ê')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">ê</button>
+            <button type="button" onclick="insertChar('à')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">à</button>
+            <button type="button" onclick="insertChar('â')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">â</button>
+            <button type="button" onclick="insertChar('ç')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">ç</button>
+            <button type="button" onclick="insertChar('î')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">î</button>
+            <button type="button" onclick="insertChar('ï')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">ï</button>
+            <button type="button" onclick="insertChar('ô')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">ô</button>
+            <button type="button" onclick="insertChar('ù')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">ù</button>
+            <button type="button" onclick="insertChar('û')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">û</button>
+            <button type="button" onclick="insertChar('œ')" class="px-2.5 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">œ</button>
+            <button type="button" onclick="insertChar('« ')" class="px-2 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">«</button>
+            <button type="button" onclick="insertChar(' »')" class="px-2 py-1 bg-white hover:bg-slate-200 rounded border border-slate-300 text-xs font-bold">»</button>
         </div>
     </div>
 
@@ -100,9 +100,9 @@
             <div class="flex items-center space-x-3">
                 <div id="word-badge" class="px-4 py-2 rounded-xl text-xs font-extrabold flex items-center space-x-2 bg-amber-50 text-amber-800 border border-amber-200">
                     <i data-lucide="type" class="w-4 h-4"></i>
-                    <span><span id="current-word-count">0</span> mots / words</span>
+                    <span><span id="current-word-count">0</span> <span data-i18n="wrt_words_unit">mots</span></span>
                 </div>
-                <span id="word-status-text" class="text-xs text-slate-500 font-medium">Minimum : 60 mots</span>
+                <span id="word-status-text" class="text-xs text-slate-500 font-medium">Minimum : 60</span>
             </div>
 
             <!-- Submit Button -->
@@ -117,5 +117,5 @@
 </div>
 
 <!-- Writing Script -->
-<script src="/static/js/writing.js"></script>
+<script src="/static/js/writing.js?v=20261204"></script>
 {% endblock %}

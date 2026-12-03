@@ -43,10 +43,22 @@ app.include_router(students_router)
 app.include_router(admin_router)
 
 
+def _safe_next(next_path: str) -> str:
+    if not next_path or not next_path.startswith("/") or next_path.startswith("//"):
+        return "/"
+    return next_path
+
+
 def _require_login_redirect(request: Request, next_path: str):
+    safe = _safe_next(next_path)
     if was_session_replaced(request):
-        return RedirectResponse(url=f"/login?reason=device&next={next_path}", status_code=303)
-    return RedirectResponse(url=f"/login?next={next_path}", status_code=303)
+        return RedirectResponse(url=f"/login?reason=device&next={safe}", status_code=303)
+    return RedirectResponse(url=f"/login?next={safe}", status_code=303)
+
+
+@app.get("/health")
+async def health_check():
+    return {"status": "ok", "service": "Bonjour avec Gagan"}
 
 
 # AUTHENTICATION ROUTES (Login & Student Account Creation)
@@ -63,7 +75,7 @@ async def login_page(request: Request, next: str = "/", error: str = None, reaso
     return templates.TemplateResponse(
         request=request,
         name="login.html",
-        context={"next_url": next, "error": error, "active_tab": tab, "current_user": None}
+        context={"next_url": _safe_next(next), "error": error, "active_tab": tab, "current_user": None}
     )
 
 
@@ -74,10 +86,11 @@ async def handle_login(
     password: str = Form(...),
     next: str = Form("/")
 ):
+    safe_next = _safe_next(next)
     user = authenticate_user(email, password)
     if user:
         token = create_user_token(user["id"], user["email"], user["role"], user["active_session_id"])
-        dest = "/admin" if (user["role"] == "teacher_admin" and next in ["/", ""]) else next
+        dest = "/admin" if (user["role"] == "teacher_admin" and safe_next in ["/", ""]) else safe_next
         response = RedirectResponse(url=dest, status_code=303)
         response.set_cookie(
             key="auth_session",

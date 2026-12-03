@@ -62,17 +62,17 @@
     </div>
 
     <!-- Top Navigation Bar -->
-    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200 shadow-xs">
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-20">
+            <div class="flex items-center justify-between h-16 sm:h-20">
                 
                 <!-- Larger Crystal-Clear HD Logo & Brand -->
-                <div class="flex items-center space-x-3">
-                    <a href="/" class="flex items-center space-x-3">
-                        <img src="/static/img/logo.jpg" alt="Bonjour avec Gagan" class="w-16 h-16 rounded-full object-cover border-2 border-brand-900/15 shadow-md hd-logo">
-                        <div>
-                            <span class="text-xl font-extrabold text-brand-900 tracking-tight">Bonjour avec Gagan</span>
-                            <span data-i18n="nav_tag" class="hidden md:inline-block ml-2 text-xs font-semibold px-2.5 py-0.5 bg-red-100 text-canadian-700 rounded-full border border-red-200">
+                <div class="flex items-center space-x-2.5 sm:space-x-3 min-w-0">
+                    <a href="/" class="flex items-center space-x-2.5 sm:space-x-3 min-w-0">
+                        <img src="/static/img/logo.jpg" alt="Bonjour avec Gagan" class="w-11 h-11 sm:w-14 sm:h-14 rounded-full object-cover border-2 border-brand-900/15 shadow-md hd-logo shrink-0">
+                        <div class="truncate">
+                            <span class="text-base sm:text-xl font-extrabold text-brand-900 tracking-tight">Bonjour avec Gagan</span>
+                            <span data-i18n="nav_tag" class="hidden lg:inline-block ml-2 text-xs font-semibold px-2.5 py-0.5 bg-red-100 text-canadian-700 rounded-full border border-red-200">
                                 TCF Canada IA
                             </span>
                         </div>
@@ -101,7 +101,7 @@
                 {% endif %}
 
                 <!-- Language Toggle & User / Admin Actions -->
-                <div class="flex items-center space-x-3">
+                <div class="flex items-center space-x-2 sm:space-x-3 shrink-0">
 
                     <!-- Bilingual Switcher: FR / EN -->
                     <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs">
@@ -115,7 +115,7 @@
 
                     {% if current_user %}
                         {% if current_user.role == 'teacher_admin' %}
-                        <a href="/admin" class="px-3.5 py-1.5 text-xs font-bold rounded-lg border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 transition flex items-center space-x-1.5">
+                        <a href="/admin" class="hidden sm:flex px-3 py-1.5 text-xs font-bold rounded-lg border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 transition items-center space-x-1.5">
                             <i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-600"></i>
                             <span data-i18n="nav_teacher">Espace Professeur</span>
                         </a>
@@ -126,16 +126,53 @@
                             <div class="w-8 h-8 rounded-full bg-brand-100 border border-brand-300 text-brand-800 font-bold text-xs flex items-center justify-center uppercase">
                                 {{ current_user.name[:2] }}
                             </div>
-                            <span class="text-xs font-semibold text-slate-700">{{ current_user.name }}</span>
+                            <span class="text-xs font-semibold text-slate-700 max-w-[130px] truncate">{{ current_user.name }}</span>
                         </div>
-                        <a href="/logout" title="Déconnexion / Log Out" class="px-2.5 py-1.5 text-xs font-bold rounded-lg border border-slate-200 text-red-600 hover:bg-red-50 transition flex items-center space-x-1">
+                        <a href="/logout" title="Déconnexion / Log Out" class="hidden sm:flex px-2.5 py-1.5 text-xs font-bold rounded-lg border border-slate-200 text-red-600 hover:bg-red-50 transition items-center space-x-1">
                             <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
                             <span class="hidden lg:inline" data-i18n="btn_logout">Déconnexion</span>
                         </a>
+
+                        <!-- Mobile Menu Button -->
+                        <button type="button" onclick="document.getElementById('mobile-nav-drawer').classList.toggle('hidden')" aria-label="Menu" class="md:hidden p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100">
+                            <i data-lucide="menu" class="w-5 h-5"></i>
+                        </button>
                     {% endif %}
                 </div>
 
             </div>
+
+            {% if current_user %}
+            <!-- Mobile Navigation Drawer -->
+            <div id="mobile-nav-drawer" class="hidden md:hidden pb-4 pt-2 border-t border-slate-100 space-y-1.5">
+                <div class="px-3 py-1.5 text-xs font-bold text-slate-500 flex items-center justify-between">
+                    <span>{{ current_user.name }}</span>
+                    <a href="/logout" class="text-red-600 font-bold flex items-center space-x-1">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                        <span data-i18n="btn_logout">Déconnexion</span>
+                    </a>
+                </div>
+                <a href="/" class="block px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100" data-i18n="nav_home">Accueil</a>
+                <a href="/speaking" class="flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">
+                    <i data-lucide="mic" class="w-4 h-4 text-brand-600"></i>
+                    <span data-i18n="nav_speaking">Expression Orale</span>
+                </a>
+                <a href="/writing" class="flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">
+                    <i data-lucide="pen-tool" class="w-4 h-4 text-emerald-600"></i>
+                    <span data-i18n="nav_writing">Expression Écrite</span>
+                </a>
+                <a href="/dashboard" class="flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4 text-purple-600"></i>
+                    <span data-i18n="nav_dashboard">Tableau de bord</span>
+                </a>
+                {% if current_user.role == 'teacher_admin' %}
+                <a href="/admin" class="flex items-center space-x-2 px-3 py-2 rounded-lg text-sm font-bold text-amber-900 bg-amber-50 border border-amber-200">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-amber-600"></i>
+                    <span data-i18n="nav_teacher">Espace Professeur</span>
+                </a>
+                {% endif %}
+            </div>
+            {% endif %}
         </div>
     </header>
 
@@ -150,18 +187,21 @@
             <div class="flex flex-col md:flex-row items-center justify-between gap-4">
                 <div class="flex items-center space-x-2">
                     <span class="text-white font-bold text-base">Bonjour avec Gagan</span>
-                    <span class="text-xs bg-slate-800 px-2.5 py-0.5 rounded text-slate-300">TCF Canada AI Training</span>
+                    <span class="text-xs bg-slate-800 px-2.5 py-0.5 rounded text-slate-300" data-i18n="footer_badge">Préparation TCF Canada IA</span>
                 </div>
                 <div class="text-center md:text-right text-xs text-slate-500">
                     Bonjour avec Gagan • TCF Canada (NCLC)<br>
-                    AI Speaking &amp; Writing Preparation Platform
+                    <span data-i18n="footer_sub">Plateforme d'entraînement Expression Orale &amp; Écrite IA</span>
                 </div>
             </div>
         </div>
     </footer>
 
-    <!-- i18n Translation Script -->
-    <script src="/static/js/i18n.js?v=20261203"></script>
+    <!-- Non-blocking Toast Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[100] space-y-2 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"></div>
+
+    <!-- i18n Translation & Shared Helpers Script -->
+    <script src="/static/js/i18n.js?v=20261204"></script>
     <script>
         lucide.createIcons();
     </script>

@@ -1,24 +1,30 @@
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Request
 from typing import List, Dict, Any
 from app.database import get_db
+from app.auth import get_current_user
 from app.models import TopicCreate, QuestionCreate
 from app.routes.api_admin import require_admin
 
 router = APIRouter(prefix="/api/topics", tags=["topics"])
 
 @router.get("/")
-def list_topics(module: str = None, task_number: int = None):
+def list_topics(request: Request, module: str = None, task_number: int = None, include_inactive: bool = False):
+    user = get_current_user(request)
+    allow_inactive = include_inactive and user and user.get("role") == "teacher_admin"
+
     conn = get_db()
     cursor = conn.cursor()
     query = "SELECT * FROM topics WHERE 1=1"
     params = []
+    if not allow_inactive:
+        query += " AND is_active = 1"
     if module:
         query += " AND module_type = ?"
         params.append(module)
     if task_number:
         query += " AND task_number = ?"
         params.append(task_number)
-    query += " ORDER BY week_number ASC, task_number ASC"
+    query += " ORDER BY week_number ASC, task_number ASC, id ASC"
     cursor.execute(query, params)
     topics = [dict(row) for row in cursor.fetchall()]
     conn.close()
@@ -76,10 +82,34 @@ def update_topic(topic_id: int, topic: TopicCreate):
     conn.close()
     return {"status": "success", "message": "Topic updated"}
 
+@router.patch("/{topic_id}/toggle", dependencies=[Depends(require_admin)])
+def toggle_topic_active(topic_id: int):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT is_active FROM topics WHERE id = ?", (topic_id,))
+    row = cursor.fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Topic not found")
+    new_state = 0 if row["is_active"] else 1
+    cursor.execute("UPDATE topics SET is_active = ? WHERE id = ?", (new_state, topic_id))
+    conn.commit()
+    conn.close()
+    return {"status": "success", "is_active": new_state}
+
 @router.delete("/{topic_id}", dependencies=[Depends(require_admin)])
 def delete_topic(topic_id: int):
     conn = get_db()
     cursor = conn.cursor()
+    cursor.execute("SELECT COUNT(*) FROM sessions WHERE topic_id = ?", (topic_id,))
+    session_count = cursor.fetchone()[0]
+    if session_count > 0:
+        # Preserve historical student evaluations by archiving instead of violating FK constraint
+        cursor.execute("UPDATE topics SET is_active = 0 WHERE id = ?", (topic_id,))
+        conn.commit()
+        conn.close()
+        return {"status": "archived", "message": "Topic deactivated (past student sessions exist on it)"}
+
     cursor.execute("DELETE FROM questions WHERE topic_id = ?", (topic_id,))
     cursor.execute("DELETE FROM topics WHERE id = ?", (topic_id,))
     conn.commit()

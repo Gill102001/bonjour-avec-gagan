@@ -794,7 +794,7 @@ def evaluate_speaking_transcript(
         "task_rule_check": rule_check,
         "turns": turn_cards,
         "conversation_table": conversation_table,
-        "french_summary": fr_feedback if False else fr_summary,
+        "french_summary": fr_summary,
         "english_summary": en_summary,
         "next_exercise_fr": "Développez chaque réponse en 3 à 4 phrases complètes (qui, pourquoi, exemple concret) en évitant les hésitations « euh ».",
         "next_exercise_en": "Develop each answer into 3–4 full sentences (what, why, concrete example) while avoiding verbal fillers like 'euh'."

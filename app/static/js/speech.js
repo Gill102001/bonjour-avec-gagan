@@ -14,14 +14,30 @@ class TCFSpeechEngine {
         this.animationFrameId = null;
 
         this.silenceSeconds = 0;
-        this.maxSilenceSeconds = 26; // More-than-25-seconds rule
+        this.maxSilenceSeconds = (callbacks && callbacks.maxSilenceSeconds) ? Number(callbacks.maxSilenceSeconds) : 26;
         this.silenceInterval = null;
         this.isSpeakingAI = false;
+        this.isPaused = false;
         this.aiCooldownUntil = 0;
         this.isSessionActive = false;
         this.recordedAudioBlob = null;
+        this.cachedFrenchVoice = null;
 
+        this.loadFrenchVoice();
+        if (this.synth && typeof this.synth.onvoiceschanged !== 'undefined') {
+            this.synth.onvoiceschanged = () => this.loadFrenchVoice();
+        }
         this.initRecognition();
+    }
+
+    loadFrenchVoice() {
+        if (!this.synth) return;
+        const voices = this.synth.getVoices() || [];
+        this.cachedFrenchVoice =
+            voices.find(v => v.lang === 'fr-CA') ||
+            voices.find(v => v.lang && v.lang.startsWith('fr')) ||
+            voices.find(v => v.name && v.name.toLowerCase().includes('french')) ||
+            null;
     }
 
     initRecognition() {
@@ -34,8 +50,8 @@ class TCFSpeechEngine {
             this.recognition.maxAlternatives = 1;
 
             this.recognition.onresult = (event) => {
-                // Strictly ignore any audio while AI is speaking or within 650ms echo cooldown
-                if (this.isSpeakingAI || Date.now() < this.aiCooldownUntil) return;
+                // Strictly ignore any audio while AI is speaking, paused, or within 650ms echo cooldown
+                if (this.isSpeakingAI || this.isPaused || Date.now() < this.aiCooldownUntil) return;
 
                 let interim = '';
                 let final = '';
@@ -69,8 +85,8 @@ class TCFSpeechEngine {
             };
 
             this.recognition.onend = () => {
-                // Restart recognition ONLY when session is active and AI is NOT speaking
-                if (this.isSessionActive && !this.isSpeakingAI && Date.now() >= this.aiCooldownUntil) {
+                // Restart recognition ONLY when session is active, unpaused, and AI is NOT speaking
+                if (this.isSessionActive && !this.isPaused && !this.isSpeakingAI && Date.now() >= this.aiCooldownUntil) {
                     try { this.recognition.start(); } catch (err) {}
                 }
             };
@@ -79,8 +95,35 @@ class TCFSpeechEngine {
         }
     }
 
+    pause() {
+        this.isPaused = true;
+        if (this.synth) {
+            try { this.synth.pause(); } catch (e) {}
+        }
+        if (this.recognition) {
+            try { this.recognition.abort(); } catch (e) {}
+        }
+        if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
+            try { this.mediaRecorder.pause(); } catch (e) {}
+        }
+    }
+
+    resume() {
+        this.isPaused = false;
+        if (this.synth) {
+            try { this.synth.resume(); } catch (e) {}
+        }
+        if (this.mediaRecorder && this.mediaRecorder.state === 'paused') {
+            try { this.mediaRecorder.resume(); } catch (e) {}
+        }
+        if (this.recognition && this.isSessionActive && !this.isSpeakingAI && Date.now() >= this.aiCooldownUntil) {
+            try { this.recognition.start(); } catch (e) {}
+        }
+    }
+
     async startAudio(canvasElement) {
         this.isSessionActive = true;
+        this.isPaused = false;
         this.canvas = canvasElement;
         if (this.canvas) {
             this.canvasCtx = this.canvas.getContext('2d');
@@ -114,8 +157,12 @@ class TCFSpeechEngine {
             this.startSilenceCounter();
         } catch (err) {
             console.error("Microphone access denied or error:", err);
+            this.startSilenceCounter();
             if (this.callbacks.onError) {
-                this.callbacks.onError("Microphone non disponible. Vous pouvez utiliser la saisie texte de secours.");
+                const msg = (typeof window.t === 'function')
+                    ? window.t('spk_mic_error')
+                    : "Microphone non disponible. Vous pouvez utiliser la saisie texte de secours.";
+                this.callbacks.onError(msg);
             }
         }
     }
@@ -141,7 +188,7 @@ class TCFSpeechEngine {
 
             for (let i = 0; i < bufferLength; i++) {
                 barHeight = (dataArray[i] / 255) * height;
-                if (!this.isSpeakingAI && dataArray[i] > 140) {
+                if (!this.isSpeakingAI && !this.isPaused && dataArray[i] > 140) {
                     this.resetSilenceTimer();
                     this.canvasCtx.fillStyle = '#dc2626';
                 } else {
@@ -158,7 +205,7 @@ class TCFSpeechEngine {
         clearInterval(this.silenceInterval);
         this.silenceSeconds = 0;
         this.silenceInterval = setInterval(() => {
-            if (!this.isSessionActive || this.isSpeakingAI) return;
+            if (!this.isSessionActive || this.isSpeakingAI || this.isPaused) return;
             this.silenceSeconds += 1;
 
             if (this.callbacks.onSilenceTick) {
@@ -201,20 +248,22 @@ class TCFSpeechEngine {
         utterance.rate = 0.96;
         utterance.pitch = 1.0;
 
-        const voices = this.synth.getVoices();
-        const frenchVoice = voices.find(v => v.lang.startsWith('fr') || v.name.toLowerCase().includes('french'));
-        if (frenchVoice) {
-            utterance.voice = frenchVoice;
+        if (!this.cachedFrenchVoice) this.loadFrenchVoice();
+        if (this.cachedFrenchVoice) {
+            utterance.voice = this.cachedFrenchVoice;
         }
 
+        let finished = false;
         const finishAISpeech = () => {
+            if (finished) return;
+            finished = true;
             // 650ms cooldown so speaker tail/echo dies completely before mic starts listening again
             this.aiCooldownUntil = Date.now() + 650;
             setTimeout(() => {
                 this.isSpeakingAI = false;
                 this.resetSilenceTimer();
                 if (onEndCallback) onEndCallback();
-                if (this.recognition && this.isSessionActive) {
+                if (this.recognition && this.isSessionActive && !this.isPaused) {
                     try { this.recognition.start(); } catch (e) {}
                 }
             }, 650);

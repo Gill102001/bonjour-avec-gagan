@@ -133,8 +133,10 @@ def authenticate_user(email_or_user: str, password: str) -> Optional[Dict[str, A
     valid = False
 
     if user["role"] == "teacher_admin":
-        if password in ["Gagan@2026", "gagan123"] or (user.get("password_hash") and user["password_hash"] == hash_password(password)):
-            valid = True
+        if user.get("password_hash"):
+            valid = (user["password_hash"] == hash_password(password))
+        else:
+            valid = (password == "Gagan@2026")
     else:
         if user.get("password_hash") and user["password_hash"] == hash_password(password):
             valid = True
@@ -151,6 +153,37 @@ def authenticate_user(email_or_user: str, password: str) -> Optional[Dict[str, A
 
     user["active_session_id"] = new_session_id
     return user
+
+def change_user_password(user_id: int, current_password: str, new_password: str) -> Tuple[bool, str]:
+    """Verifies current password, validates strength of new password, and updates hash."""
+    ok_pw, pw_msg = is_strong_password(new_password)
+    if not ok_pw:
+        return False, pw_msg
+
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id, role, password_hash FROM users WHERE id = ?", (user_id,))
+    row = cursor.fetchone()
+    if not row:
+        conn.close()
+        return False, "Utilisateur introuvable. / User not found."
+
+    stored_hash = row["password_hash"]
+    if stored_hash:
+        matches = (stored_hash == hash_password(current_password))
+    elif row["role"] == "teacher_admin":
+        matches = (current_password == "Gagan@2026")
+    else:
+        matches = False
+
+    if not matches:
+        conn.close()
+        return False, "Mot de passe actuel incorrect. / Current password is incorrect."
+
+    cursor.execute("UPDATE users SET password_hash = ? WHERE id = ?", (hash_password(new_password), user_id))
+    conn.commit()
+    conn.close()
+    return True, "Mot de passe mis à jour avec succès ! / Password updated successfully!"
 
 def clear_user_session(user_id: int):
     conn = get_db()

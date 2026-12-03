@@ -11,23 +11,105 @@ let prepTimerInterval = null;
 let sessionStartTime = null;
 let isPaused = false;
 
+let configuredSilenceSeconds = 25;
+let pendingStudentBuffer = "";
+let latestInterimSpeech = "";
+let lastFlushedInterim = "";
+let turnDebounceTimer = null;
+let timerStarted = false;
+let isInPrepPhase = false;
+let isSubmittingSpeaking = false;
+
 // Initialize on page load
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     const urlParams = new URLSearchParams(window.location.search);
     const taskParam = parseInt(urlParams.get('task')) || 1;
     const modeParam = urlParams.get('mode') || 'practice';
 
     currentMode = modeParam;
-    if (currentMode === 'mock_exam') {
-        document.getElementById('mode-text').innerText = 'Mode Examen Blanc (Chronométré)';
-        document.getElementById('mode-badge').className = 'px-3 py-1 bg-red-50 border border-red-200 text-red-700 text-xs font-bold rounded-lg flex items-center space-x-1.5';
+    refreshSpeakingI18n();
+
+    const fallbackInput = document.getElementById('text-fallback-input');
+    if (fallbackInput) {
+        fallbackInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                sendFallbackSpeech();
+            }
+        });
     }
+
+    try {
+        const cfgRes = await (window.apiFetch || fetch)('/api/speaking/config');
+        if (cfgRes.ok) {
+            const cfg = await cfgRes.json();
+            if (cfg.silence_seconds) {
+                configuredSilenceSeconds = cfg.silence_seconds;
+                const limEl = document.getElementById('silence-limit-display');
+                if (limEl) limEl.innerText = `${configuredSilenceSeconds}s`;
+            }
+        }
+    } catch (e) {}
 
     selectSpeakingTask(taskParam);
 });
 
+function refreshSpeakingI18n() {
+    const isEn = (localStorage.getItem('tcf_lang') === 'en');
+    const modeTextEl = document.getElementById('mode-text');
+    const modeBadgeEl = document.getElementById('mode-badge');
+    if (modeTextEl && modeBadgeEl) {
+        if (currentMode === 'mock_exam') {
+            modeTextEl.innerText = window.t('speaking_mode_exam');
+            modeBadgeEl.className = 'px-3 py-1 bg-red-50 border border-red-200 text-red-700 text-xs font-bold rounded-lg flex items-center space-x-1.5';
+        } else {
+            modeTextEl.innerText = window.t('speaking_mode_practice');
+            modeBadgeEl.className = 'px-3 py-1 bg-blue-50 border border-blue-200 text-brand-700 text-xs font-bold rounded-lg flex items-center space-x-1.5';
+        }
+    }
+    if (currentTopic) renderTaskHeader(currentTopic);
+    const pauseEl = document.getElementById('pause-text');
+    if (pauseEl) pauseEl.innerText = isPaused ? window.t('btn_resume') : window.t('btn_pause');
+    const tc = document.getElementById('turn-counter');
+    if (tc) tc.innerText = `${conversationHistory.length} ${window.t('spk_turns_suffix')}`;
+    if (isEn) {
+        // Keep existing state label consistent
+    }
+}
+
 async function selectSpeakingTask(taskNum) {
+    // Cleanly tear down any in-progress session before switching tasks
+    clearInterval(examTimerInterval);
+    clearInterval(prepTimerInterval);
+    clearTimeout(turnDebounceTimer);
+    if (speechEngine) {
+        try { await speechEngine.stopAudio(); } catch (e) {}
+        speechEngine = null;
+    }
+
     currentTaskNumber = taskNum;
+    conversationHistory = [];
+    pendingStudentBuffer = "";
+    latestInterimSpeech = "";
+    lastFlushedInterim = "";
+    sessionStartTime = null;
+    isPaused = false;
+    timerStarted = false;
+    isInPrepPhase = false;
+    isSubmittingSpeaking = false;
+
+    document.getElementById('btn-start').disabled = false;
+    document.getElementById('btn-pause').disabled = true;
+    document.getElementById('btn-finish').disabled = true;
+    document.getElementById('btn-done-turn').disabled = true;
+    document.getElementById('text-fallback-input').disabled = true;
+    document.getElementById('btn-send-fallback').disabled = true;
+    document.getElementById('waveform-overlay').classList.remove('hidden');
+    document.getElementById('thirty-sec-banner').classList.add('hidden');
+    document.getElementById('silence-counter').innerText = '0s';
+    document.getElementById('silence-bar').style.width = '0%';
+    document.getElementById('turn-counter').innerText = `0 ${window.t('spk_turns_suffix')}`;
+    document.getElementById('transcript-feed').innerHTML = `<div class="p-3 rounded-xl bg-slate-50 border border-slate-100 text-slate-600 italic">${window.escapeHtml(window.t('transcript_feed_placeholder'))}</div>`;
 
     // Update active tab buttons
     for (let i = 1; i <= 3; i++) {
@@ -41,7 +123,9 @@ async function selectSpeakingTask(taskNum) {
 
     // Fetch topic from API
     try {
-        const res = await fetch(`/api/topics/?module=speaking&task_number=${taskNum}`);
+        const fetcher = window.apiFetch || fetch;
+        const res = await fetcher(`/api/topics/?module=speaking&task_number=${taskNum}`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         if (data.topics && data.topics.length > 0) {
             currentTopic = data.topics[0];
@@ -49,14 +133,16 @@ async function selectSpeakingTask(taskNum) {
         }
     } catch (err) {
         console.error("Failed to load topic:", err);
+        if (window.showToast) showToast("Erreur lors du chargement du sujet.", "error");
     }
 }
 
 function renderTaskHeader(topic) {
-    document.getElementById('task-badge').innerText = `TÂCHE ${topic.task_number}`;
+    const isEn = (localStorage.getItem('tcf_lang') === 'en');
+    document.getElementById('task-badge').innerText = isEn ? `TASK ${topic.task_number}` : `TÂCHE ${topic.task_number}`;
     document.getElementById('task-title').innerText = topic.title;
-    document.getElementById('task-instructions').innerText = topic.scenario || "Pratiquez l'épreuve avec l'examinateur IA.";
-    
+    document.getElementById('task-instructions').innerText = topic.scenario || "";
+
     examTimeRemaining = topic.exam_time_seconds;
     document.getElementById('exam-timer').innerText = formatTimer(examTimeRemaining);
 
@@ -67,45 +153,56 @@ function renderTaskHeader(topic) {
         document.getElementById('prep-timer').innerText = formatTimer(prepTimeRemaining);
         prepContainer.classList.remove('hidden');
         prepContainer.classList.add('flex');
-        document.getElementById('task-timing').innerText = `Préparation : ${Math.floor(topic.prep_time_seconds/60)} min • Échange : ${Math.floor(topic.exam_time_seconds/60)}m${topic.exam_time_seconds%60}s`;
+        document.getElementById('task-timing').innerText = isEn
+            ? `Prep: ${Math.floor(topic.prep_time_seconds/60)} min • Exam: ${Math.floor(topic.exam_time_seconds/60)}m${topic.exam_time_seconds%60}s`
+            : `Préparation : ${Math.floor(topic.prep_time_seconds/60)} min • Échange : ${Math.floor(topic.exam_time_seconds/60)}m${topic.exam_time_seconds%60}s`;
     } else {
         prepContainer.classList.add('hidden');
         prepContainer.classList.remove('flex');
-        document.getElementById('task-timing').innerText = `Durée : ${Math.floor(topic.exam_time_seconds/60)} min • Sans préparation`;
+        document.getElementById('task-timing').innerText = isEn
+            ? `Duration: ${Math.floor(topic.exam_time_seconds/60)} min • No preparation`
+            : `Durée : ${Math.floor(topic.exam_time_seconds/60)} min • Sans préparation`;
     }
 }
 
 function formatTimer(seconds) {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
+    const safe = Math.max(0, seconds);
+    const mins = Math.floor(safe / 60);
+    const secs = safe % 60;
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 }
 
-let timerStarted = false;
-let isInPrepPhase = false;
-
 async function startSpeakingSession() {
     conversationHistory = [];
+    pendingStudentBuffer = "";
+    latestInterimSpeech = "";
+    lastFlushedInterim = "";
     sessionStartTime = Date.now();
     isPaused = false;
     timerStarted = false;
     isInPrepPhase = false;
+    isSubmittingSpeaking = false;
     document.getElementById('thirty-sec-banner').classList.add('hidden');
 
     document.getElementById('btn-start').disabled = true;
     document.getElementById('btn-pause').disabled = false;
     document.getElementById('btn-finish').disabled = false;
+    document.getElementById('btn-done-turn').disabled = false;
+    document.getElementById('text-fallback-input').disabled = false;
+    document.getElementById('btn-send-fallback').disabled = false;
     document.getElementById('waveform-overlay').classList.add('hidden');
 
-    // Initialize speech engine with callbacks
+    // Initialize speech engine with configured silence threshold
     speechEngine = new TCFSpeechEngine({
+        maxSilenceSeconds: configuredSilenceSeconds + 1,
         onStudentSpeech: (text) => handleStudentSpeech(text),
         onInterim: (text) => {
+            if (isPaused) return;
             latestInterimSpeech = text || "";
             const combined = [pendingStudentBuffer, latestInterimSpeech].filter(Boolean).join(" ").trim();
             if (combined) {
                 document.getElementById('interim-speech-preview').innerText = combined;
-                // Keep resetting debounce while user is actively speaking interim words!
+                // Keep resetting debounce while user is actively speaking interim words
                 if (currentTaskNumber !== 3 && latestInterimSpeech.trim()) {
                     clearTimeout(turnDebounceTimer);
                     turnDebounceTimer = setTimeout(() => commitStudentTurnNow(), 2200);
@@ -113,22 +210,26 @@ async function startSpeakingSession() {
             }
         },
         onSilenceTick: (sec, max) => {
-            if (isInPrepPhase) return;
-            const displaySec = Math.min(sec, 25);
+            if (isInPrepPhase || isPaused) return;
+            const limit = configuredSilenceSeconds;
+            const displaySec = Math.min(sec, limit);
             document.getElementById('silence-counter').innerText = `${displaySec}s`;
             const pct = Math.min(100, (sec / max) * 100);
             const bar = document.getElementById('silence-bar');
             bar.style.width = `${pct}%`;
-            if (sec > 18) {
+            if (sec > limit * 0.72) {
                 bar.className = "bg-red-500 h-2 rounded-full transition-all duration-300";
             } else {
                 bar.className = "bg-amber-500 h-2 rounded-full transition-all duration-300";
             }
         },
         onSilenceTriggered: () => {
-            if (!isInPrepPhase) handleSilenceRelance();
+            if (!isInPrepPhase && !isPaused) handleSilenceRelance();
         },
-        onError: (msg) => alert(msg)
+        onError: (msg) => {
+            if (window.showToast) showToast(msg, "warning");
+            else alert(msg);
+        }
     });
 
     const canvas = document.getElementById('waveform-canvas');
@@ -141,8 +242,8 @@ async function startSpeakingSession() {
 function startPrepTimer() {
     isInPrepPhase = true;
     clearInterval(prepTimerInterval);
-    updateAIStatus("Temps de préparation (2 min - silence)", "bg-amber-500");
-    document.getElementById('current-speaker-tag').innerText = "Préparation (2 minutes)";
+    updateAIStatus(window.t('spk_status_prep'), "bg-amber-500");
+    document.getElementById('current-speaker-tag').innerText = window.t('speaking_prep_label');
     document.getElementById('current-speech-text').innerText = "Préparez vos questions en silence. Vous pouvez prendre des notes.";
 
     prepTimerInterval = setInterval(() => {
@@ -164,8 +265,8 @@ function startPrepTimer() {
             speechEngine.speakFrench(startDialogueMsg, () => {
                 startExamTimer();
                 timerStarted = true;
-                updateAIStatus("À votre tour de commencer le dialogue", "bg-emerald-500 animate-ping");
-                document.getElementById('current-speaker-tag').innerText = "Candidat (Vous)";
+                updateAIStatus(window.t('spk_status_listening'), "bg-emerald-500 animate-ping");
+                document.getElementById('current-speaker-tag').innerText = "Vous / Candidate";
                 document.getElementById('current-speech-text').innerText = "Posez votre première question...";
             });
         }
@@ -192,10 +293,12 @@ function startExamTimer() {
 }
 
 async function triggerExaminerTurn(studentText, isSilence = false) {
-    updateAIStatus("L'examinateur réfléchit...", "bg-amber-400 animate-ping");
+    if (!speechEngine || !sessionStartTime) return;
+    updateAIStatus("...", "bg-amber-400 animate-ping");
 
     try {
-        const res = await fetch('/api/speaking/turn', {
+        const fetcher = window.apiFetch || fetch;
+        const res = await fetcher('/api/speaking/turn', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -207,6 +310,7 @@ async function triggerExaminerTurn(studentText, isSilence = false) {
             })
         });
 
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         const reply = data.reply;
 
@@ -220,9 +324,9 @@ async function triggerExaminerTurn(studentText, isSilence = false) {
         renderTranscriptFeed();
 
         // Update bubble & speak French
-        document.getElementById('current-speaker-tag').innerText = "Examinateur IA (Écoute)";
+        document.getElementById('current-speaker-tag').innerText = window.t('speaking_examiner_name');
         document.getElementById('current-speech-text').innerText = `« ${reply} »`;
-        updateAIStatus("L'examinateur parle...", "bg-blue-500 animate-pulse");
+        updateAIStatus(window.t('spk_status_speaking'), "bg-blue-500 animate-pulse");
 
         speechEngine.speakFrench(reply, () => {
             if (data.status === "prep" && currentTaskNumber === 2 && prepTimeRemaining > 0) {
@@ -233,36 +337,55 @@ async function triggerExaminerTurn(studentText, isSilence = false) {
                 startExamTimer();
                 timerStarted = true;
             }
-            updateAIStatus("À votre tour de parler (Micro en écoute)", "bg-emerald-500 animate-ping");
-            document.getElementById('current-speaker-tag').innerText = "Candidat (Vous)";
-            document.getElementById('current-speech-text').innerText = "Parlez maintenant dans le micro...";
+            updateAIStatus(window.t('spk_status_listening'), "bg-emerald-500 animate-ping");
+            document.getElementById('current-speaker-tag').innerText = "Candidat";
+            document.getElementById('current-speech-text').innerText = window.t('mic_listening_placeholder');
         });
 
     } catch (err) {
         console.error("Examiner turn error:", err);
         updateAIStatus("Erreur de connexion", "bg-red-500");
+        if (window.showToast) showToast("Erreur de connexion avec l'examinateur.", "error");
     }
 }
 
-let pendingStudentBuffer = "";
-let latestInterimSpeech = "";
-let turnDebounceTimer = null;
-
 function handleStudentSpeech(text) {
-    if (!text || text.trim().length === 0) return;
+    if (!sessionStartTime || isPaused || !text || text.trim().length === 0) return;
+
+    const cleaned = text.trim();
+    const cleanedLower = cleaned.toLowerCase();
+
+    // Prevent duplicating interim words that were already flushed into transcript
+    if (lastFlushedInterim) {
+        if (cleanedLower === lastFlushedInterim) {
+            lastFlushedInterim = "";
+            latestInterimSpeech = "";
+            return;
+        }
+        if (cleanedLower.startsWith(lastFlushedInterim + " ")) {
+            const remainder = cleaned.slice(lastFlushedInterim.length).trim();
+            lastFlushedInterim = "";
+            if (!remainder) return;
+            return handleStudentSpeech(remainder);
+        }
+        lastFlushedInterim = "";
+    }
 
     latestInterimSpeech = "";
     pendingStudentBuffer = pendingStudentBuffer
-        ? `${pendingStudentBuffer} ${text.trim()}`
-        : text.trim();
+        ? `${pendingStudentBuffer} ${cleaned}`
+        : cleaned;
 
     document.getElementById('interim-speech-preview').innerText = pendingStudentBuffer;
-    updateAIStatus("Je vous écoute... (Continuez à parler)", "bg-emerald-500 animate-pulse");
+    updateAIStatus(window.t('spk_status_listening'), "bg-emerald-500 animate-pulse");
 
     clearTimeout(turnDebounceTimer);
 
     if (currentTaskNumber === 3) {
         turnDebounceTimer = setTimeout(() => {
+            if (latestInterimSpeech.trim()) {
+                lastFlushedInterim = latestInterimSpeech.trim().toLowerCase();
+            }
             const fullTxt = [pendingStudentBuffer, latestInterimSpeech].filter(Boolean).join(" ").trim();
             if (fullTxt) {
                 conversationHistory.push({
@@ -273,7 +396,7 @@ function handleStudentSpeech(text) {
                 pendingStudentBuffer = "";
                 latestInterimSpeech = "";
                 renderTranscriptFeed();
-                document.getElementById('interim-speech-preview').innerText = "Je vous écoute... (Continuez votre exposé)";
+                document.getElementById('interim-speech-preview').innerText = window.t('mic_listening_placeholder');
             }
         }, 2500);
     } else {
@@ -285,9 +408,23 @@ function handleStudentSpeech(text) {
 }
 
 function commitStudentTurnNow() {
+    if (!sessionStartTime) return;
     clearTimeout(turnDebounceTimer);
+    if (latestInterimSpeech.trim()) {
+        lastFlushedInterim = latestInterimSpeech.trim().toLowerCase();
+    }
     const fullTurnText = [pendingStudentBuffer, latestInterimSpeech].filter(Boolean).join(" ").trim();
-    if (!fullTurnText) return;
+
+    if (!fullTurnText) {
+        // In Task 3, buffer might already have auto-committed at 2.5s; let Done trigger an examiner follow-up
+        if (currentTaskNumber === 3) {
+            const lastStudent = [...conversationHistory].reverse().find(x => x.speaker === 'student');
+            if (lastStudent) {
+                triggerExaminerTurn(lastStudent.text, false);
+            }
+        }
+        return;
+    }
 
     pendingStudentBuffer = "";
     latestInterimSpeech = "";
@@ -298,41 +435,47 @@ function commitStudentTurnNow() {
     });
 
     renderTranscriptFeed();
-    document.getElementById('interim-speech-preview').innerText = "Réponse enregistrée.";
+    document.getElementById('interim-speech-preview').innerText = "✓";
     triggerExaminerTurn(fullTurnText, false);
 }
 
 function handleSilenceRelance() {
-    // If there is any buffered speech not yet committed, commit it first
-    if (pendingStudentBuffer.trim()) {
+    if (pendingStudentBuffer.trim() || latestInterimSpeech.trim()) {
         commitStudentTurnNow();
         return;
     }
-    console.log(">25s silence triggered. Requesting examiner relance...");
+    console.log("Silence limit triggered. Requesting examiner relance...");
     triggerExaminerTurn("", true);
 }
 
 function sendFallbackSpeech() {
+    if (!sessionStartTime) return;
     const input = document.getElementById('text-fallback-input');
     const val = input.value.trim();
     if (!val) return;
     input.value = "";
+    lastFlushedInterim = "";
     handleStudentSpeech(val);
+    // In fallback typing mode, commit right away if Task 1/2
+    if (currentTaskNumber !== 3) {
+        commitStudentTurnNow();
+    }
 }
 
 function renderTranscriptFeed() {
     const feed = document.getElementById('transcript-feed');
-    document.getElementById('turn-counter').innerText = `${conversationHistory.length} échange(s)`;
+    document.getElementById('turn-counter').innerText = `${conversationHistory.length} ${window.t('spk_turns_suffix')}`;
 
     feed.innerHTML = conversationHistory.map(item => {
         const isAI = item.speaker === 'ai';
+        const safeText = window.escapeHtml(item.text);
         return `
             <div class="flex items-start space-x-2 ${isAI ? '' : 'justify-end'}">
                 <div class="max-w-[85%] p-3 rounded-2xl ${isAI ? 'bg-blue-50/90 text-brand-950 border border-blue-100' : 'bg-brand-600 text-white'}">
                     <div class="text-[10px] font-bold uppercase tracking-wider mb-0.5 opacity-70">
                         ${isAI ? '👨‍🏫 Examinateur' : '👤 Vous'}
                     </div>
-                    <div class="text-xs leading-relaxed font-medium">${item.text}</div>
+                    <div class="text-xs leading-relaxed font-medium">${safeText}</div>
                 </div>
             </div>
         `;
@@ -347,51 +490,64 @@ function updateAIStatus(label, dotClass) {
 }
 
 function togglePauseSpeaking() {
+    if (!speechEngine || !sessionStartTime) return;
     isPaused = !isPaused;
     const pauseBtnText = document.getElementById('pause-text');
     if (isPaused) {
-        pauseBtnText.innerText = "Reprendre";
-        speechEngine.synth.pause();
+        pauseBtnText.innerText = window.t('btn_resume');
+        speechEngine.pause();
+        updateAIStatus(window.t('spk_status_paused'), "bg-amber-500");
         document.getElementById('waveform-overlay').classList.remove('hidden');
     } else {
-        pauseBtnText.innerText = "Pause";
-        speechEngine.synth.resume();
+        pauseBtnText.innerText = window.t('btn_pause');
+        speechEngine.resume();
+        updateAIStatus(window.t('spk_status_listening'), "bg-emerald-500 animate-ping");
         document.getElementById('waveform-overlay').classList.add('hidden');
     }
 }
 
 async function finishSpeakingSession() {
+    if (!sessionStartTime || isSubmittingSpeaking) return;
+    isSubmittingSpeaking = true;
+
+    const btnFinish = document.getElementById('btn-finish');
+    const btnPause = document.getElementById('btn-pause');
+    btnFinish.disabled = true;
+    btnPause.disabled = true;
+
     clearInterval(examTimerInterval);
     clearInterval(prepTimerInterval);
     clearTimeout(turnDebounceTimer);
 
-    // Flush any remaining buffered speech into transcript
-    if (pendingStudentBuffer.trim()) {
+    // Flush any remaining buffered/interim speech into transcript
+    const remainingText = [pendingStudentBuffer, latestInterimSpeech].filter(Boolean).join(" ").trim();
+    if (remainingText) {
         conversationHistory.push({
             speaker: 'student',
-            text: pendingStudentBuffer.trim(),
+            text: remainingText,
             timestamp: Math.round((Date.now() - sessionStartTime) / 1000)
         });
         pendingStudentBuffer = "";
+        latestInterimSpeech = "";
         renderTranscriptFeed();
     }
 
-    const audioBlob = await speechEngine.stopAudio();
-    const duration = Math.round((Date.now() - sessionStartTime) / 1000);
+    const audioBlob = speechEngine ? await speechEngine.stopAudio() : null;
+    const duration = Math.max(1, Math.round((Date.now() - sessionStartTime) / 1000));
 
     let audioBase64 = null;
     if (audioBlob) {
         audioBase64 = await blobToBase64(audioBlob);
     }
 
-    updateAIStatus("Évaluation officielle en cours...", "bg-purple-500 animate-spin");
+    updateAIStatus(window.t('spk_status_saving'), "bg-purple-500 animate-spin");
 
     try {
-        const res = await fetch('/api/speaking/finish', {
+        const fetcher = window.apiFetch || fetch;
+        const res = await fetcher('/api/speaking/finish', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                user_id: 2, // Hitesh Sharma
                 topic_id: currentTopic ? currentTopic.id : 1,
                 task_number: currentTaskNumber,
                 mode: currentMode,
@@ -401,12 +557,20 @@ async function finishSpeakingSession() {
             })
         });
 
+        if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.detail || `HTTP ${res.status}`);
+        }
+
         const data = await res.json();
-        // Redirect to report view
         window.location.href = `/report?session_id=${data.session_id}`;
     } catch (err) {
         console.error("Evaluation error:", err);
-        alert("Une erreur est survenue lors de l'évaluation.");
+        isSubmittingSpeaking = false;
+        btnFinish.disabled = false;
+        updateAIStatus("Erreur d'enregistrement", "bg-red-500");
+        if (window.showToast) showToast("Erreur lors de l'évaluation : " + (err.message || ""), "error");
+        else alert("Une erreur est survenue lors de l'évaluation.");
     }
 }
 
