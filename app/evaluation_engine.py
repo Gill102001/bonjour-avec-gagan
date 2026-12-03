@@ -101,6 +101,63 @@ COMMON_FRENCH_ERROR_RULES: List[Tuple[str, str, str, str, str]] = [
     (r"\bje visiterai à\b", "grammaire", "je visiterai",
      "Le verbe « visiter » est transitif direct (sans préposition « à »).",
      "The verb 'visiter' is directly transitive (no 'à')."),
+    (r"\b(?:j'|j\s+)aime football\b", "grammaire", "j'aime le football",
+     "Il manque l'élision et l'article défini « le » devant « football » : « j'aime le football ».",
+     "Missing definite article 'le' before 'football' ('j'aime le football')."),
+    (r"\b(?:j'|j\s+)aime sport\b", "grammaire", "j'aime le sport",
+     "Il manque l'article défini « le » devant « sport » : « j'aime le sport ».",
+     "Missing definite article 'le' before 'sport' ('j'aime le sport')."),
+    (r"\b(?:j'|j\s+)aime musique\b", "grammaire", "j'aime la musique",
+     "Il manque l'article défini « la » devant « musique » : « j'aime la musique ».",
+     "Missing definite article 'la' before 'musique' ('j'aime la musique')."),
+    (r"\b(?:j'|j\s+)aime lecture\b", "grammaire", "j'aime la lecture",
+     "Il manque l'article défini « la » devant « lecture » : « j'aime la lecture ».",
+     "Missing definite article 'la' before 'lecture' ('j'aime la lecture')."),
+    (r"\b(?:j'|j\s+)ai (\d{1,2})\b(?!\s*ans\b)", "grammaire", r"j'ai \1 ans",
+     "Pour indiquer l'âge en français, on ajoute toujours « ans » : « j'ai ... ans ».",
+     "When stating age in French, always include 'ans' (e.g., 'j'ai 23 ans')."),
+    (r"\bj\s+ai\b", "grammaire", "j'ai",
+     "L'élision avec apostrophe est obligatoire : « j'ai ».",
+     "Apostrophe elision is required: 'j'ai'."),
+    (r"\bj\s+aime\b", "grammaire", "j'aime",
+     "L'élision avec apostrophe est obligatoire : « j'aime ».",
+     "Apostrophe elision is required: 'j'aime'."),
+    (r"\bj\s+habite\b", "grammaire", "j'habite",
+     "L'élision avec apostrophe est obligatoire : « j'habite ».",
+     "Apostrophe elision is required: 'j'habite'."),
+    (r"\bc\s+est\b", "grammaire", "c'est",
+     "L'élision avec apostrophe est obligatoire : « c'est ».",
+     "Apostrophe elision is required: 'c'est'."),
+    (r"\bm\s+appelle\b", "grammaire", "m'appelle",
+     "L'élision avec apostrophe est obligatoire : « m'appelle ».",
+     "Apostrophe elision is required: 'm'appelle'."),
+    (r"\bd\s+accord\b", "grammaire", "d'accord",
+     "L'élision avec apostrophe est obligatoire : « d'accord ».",
+     "Apostrophe elision is required: 'd'accord'."),
+    (r"\bdans transport\b", "grammaire", "dans le transport",
+     "Il faut l'article défini « le » : « dans le transport ».",
+     "Use the definite article 'le': 'dans le transport'."),
+    (r"\bapprendre français\b", "grammaire", "apprendre le français",
+     "Il faut l'article défini « le » devant le nom de la langue : « apprendre le français ».",
+     "Include the definite article 'le' before the language: 'apprendre le français'."),
+    (r"\bde inde\b", "grammaire", "d'Inde",
+     "Devant une voyelle, « de » s'élide en « d' » : « d'Inde ».",
+     "Before a vowel, 'de' elides to 'd'': 'd'Inde'."),
+    (r"\bje suis de (?:l')?inde\b", "lexique", "je viens d'Inde",
+     "Pour indiquer l'origine, l'expression naturelle est « je viens d'Inde ».",
+     "To state your country of origin, say 'je viens d'Inde'."),
+    (r"\bdans mon temps libre\b", "lexique", "pendant mon temps libre",
+     "On dit « pendant mon temps libre » (et non « dans »).",
+     "Say 'pendant mon temps libre' rather than 'dans mon temps libre'."),
+    (r"\bj'ai fini mon étude\b", "grammaire", "j'ai terminé mes études",
+     "« Études » s'emploie généralement au pluriel et avec le verbe « terminer ».",
+     "'Études' is normally plural and pairs better with 'terminer'."),
+    (r"\bje veux\b", "lexique", "je souhaite / j'aimerais",
+     "Dans un entretien formel, « je souhaite » ou « j'aimerais » est plus poli que « je veux ».",
+     "In a formal TCF interview, 'je souhaite' or 'j'aimerais' is more polite than 'je veux'."),
+    (r"\bje suis bon\b", "lexique", "je vais bien",
+     "Pour répondre à « comment allez-vous ? », on dit « je vais bien » (et non « je suis bon »).",
+     "To say you are doing well, say 'je vais bien' rather than 'je suis bon'."),
     (r"\b(?:euh|uh|um)[,\s]+(?:euh|uh|um)\b", "grammaire", "",
      "Les hésitations répétées (« euh ») perturbent la fluidité du discours.",
      "Repeated hesitation fillers ('euh') disrupt spoken fluency."),
@@ -140,11 +197,12 @@ def _analyze_text_errors(text: str) -> Tuple[List[Dict[str, str]], str, str, str
             orig = m.group(0)
             if any(not (m.end() <= s or m.start() >= e) for s, e, _, _ in matches_to_highlight):
                 continue
-            matches_to_highlight.append((m.start(), m.end(), orig, correction))
+            resolved_corr = m.expand(correction) if ("\\" in correction) else correction
+            matches_to_highlight.append((m.start(), m.end(), orig, resolved_corr))
             errors.append({
                 "category": category,
                 "original": orig,
-                "correction": correction if correction else "(à supprimer / remove)",
+                "correction": resolved_corr if resolved_corr else "(à supprimer / remove)",
                 "explanation": f"{exp_fr} — {exp_en}",
                 "explanation_fr": exp_fr,
                 "explanation_en": exp_en,
@@ -202,12 +260,113 @@ def _analyze_text_errors(text: str) -> Tuple[List[Dict[str, str]], str, str, str
     corr_html_parts.append(html.escape(tail))
     corr_text_parts.append(tail)
 
-    return (
-        errors,
-        "".join(corr_text_parts).strip(),
-        "".join(orig_html_parts),
-        "".join(corr_html_parts)
+    corrected_str = "".join(corr_text_parts).strip()
+    orig_html_str = "".join(orig_html_parts)
+    corr_html_str = "".join(corr_html_parts)
+
+    # Optional GPT-4o deep turn correction when OpenAI key is configured in Admin Settings
+    gpt_res = _try_gpt4o_turn_correction(text)
+    if gpt_res:
+        return gpt_res
+
+    # Otherwise polish raw unpunctuated speech (capitalization, greetings, missing 'ans', run-on periods)
+    polished = _polish_french_text(corrected_str)
+    if not errors and polished.lower() != text.strip().lower():
+        errors.append({
+            "category": "syntaxe",
+            "original": text.strip(),
+            "correction": polished,
+            "explanation": "Amélioration de la ponctuation, des majuscules et de la structure de phrase en français. — Improved French punctuation, capitalization, and sentence structure.",
+            "explanation_fr": "Amélioration de la ponctuation, des majuscules et de la structure de phrase en français.",
+            "explanation_en": "Improved French punctuation, capitalization, and sentence structure.",
+            "rule": "Syntaxe"
+        })
+        corr_html_str = f'<span class="bg-emerald-200/80 text-emerald-900 px-1 rounded font-semibold">{html.escape(polished)}</span>'
+        corrected_str = polished
+    elif polished != corrected_str:
+        corrected_str = polished
+
+    return (errors, corrected_str, orig_html_str, corr_html_str)
+
+
+def _polish_french_text(txt: str) -> str:
+    """Restores proper French capitalization, punctuation, and missing age units in raw STT output."""
+    if not txt:
+        return txt
+    s = re.sub(r"\s+", " ", txt).strip()
+    # Fix missing 'ans' after age: "j'ai 23" -> "j'ai 23 ans"
+    s = re.sub(r"\b(j'ai\s+\d{1,2})\b(?!\s*ans\b)", r"\1 ans", s, flags=re.IGNORECASE)
+    # Add comma after greetings
+    s = re.sub(r"^(bonjour|salut|bonsoir|d'accord|oui|non|merci)\b(?!\s*[,!.?])", lambda m: m.group(1).capitalize() + ",", s, flags=re.IGNORECASE)
+    # Break run-on speech clauses before independent sentence starters (unless preceded by conjunction or punctuation)
+    s = re.sub(
+        r"(\b(?:et|mais|ou|car|donc|que|puisque)\b|[.!?,])?\s+(?=(?:je m'appelle|j'habite|je viens|je travaille|j'étudie|pendant mon temps|concernant|aujourd'hui|pour l'avenir)\b)",
+        lambda m: m.group(0) if m.group(1) else ". ",
+        s,
+        flags=re.IGNORECASE,
     )
+    # Capitalize start and after periods
+    s = s[0].upper() + s[1:] if len(s) > 1 else s.upper()
+    s = re.sub(r"([.!?]\s+)([a-zà-ÿ])", lambda m: m.group(1) + m.group(2).upper(), s)
+    if s[-1] not in ".!?":
+        s += "."
+    return s
+
+
+def _try_gpt4o_turn_correction(text: str):
+    """If OpenAI API key is set in DB or env, performs deep human-level French correction."""
+    try:
+        from app.database import get_db
+        conn = get_db()
+        row = conn.execute("SELECT value FROM settings WHERE key = 'openai_api_key'").fetchone()
+        conn.close()
+        api_key = (row["value"] if row else "") or os.getenv("OPENAI_API_KEY", "")
+        if not api_key or len(api_key) < 20:
+            return None
+
+        prompt = (
+            "You are a strict TCF Canada French examiner. Analyze this candidate response:\n"
+            f"\"{text}\"\n\n"
+            "Return ONLY valid JSON with:\n"
+            "{\n"
+            '  "corrected_text": "minimal natural grammatical French correction keeping original meaning",\n'
+            '  "errors": [{"category": "grammaire|lexique", "original": "exact wrong words", "correction": "correct words", "explanation_fr": "...", "explanation_en": "..."}]\n'
+            "}"
+        )
+        resp = requests.post(
+            "https://api.openai.com/v1/chat/completions",
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            json={"model": "gpt-4o", "messages": [{"role": "user", "content": prompt}], "temperature": 0.2, "max_tokens": 500},
+            timeout=12
+        )
+        if resp.status_code != 200:
+            return None
+        raw_content = resp.json()["choices"][0]["message"]["content"].strip()
+        raw_content = re.sub(r"^```json\s*|\s*```$", "", raw_content)
+        parsed = json.loads(raw_content)
+        corr_txt = parsed.get("corrected_text", text)
+        errs = []
+        orig_h = html.escape(text)
+        corr_h = html.escape(corr_txt)
+        for e in parsed.get("errors", []):
+            orig_p = e.get("original", "")
+            corr_p = e.get("correction", "")
+            if orig_p:
+                orig_h = orig_h.replace(html.escape(orig_p), f'<span class="bg-red-200/80 text-red-900 px-1 rounded font-semibold">{html.escape(orig_p)}</span>', 1)
+            if corr_p:
+                corr_h = corr_h.replace(html.escape(corr_p), f'<span class="bg-emerald-200/80 text-emerald-900 px-1 rounded font-semibold">{html.escape(corr_p)}</span>', 1)
+            errs.append({
+                "category": e.get("category", "grammaire"),
+                "original": orig_p,
+                "correction": corr_p,
+                "explanation": f"{e.get('explanation_fr', '')} — {e.get('explanation_en', '')}",
+                "explanation_fr": e.get("explanation_fr", ""),
+                "explanation_en": e.get("explanation_en", ""),
+                "rule": e.get("category", "grammaire").capitalize()
+            })
+        return (errs, corr_txt, orig_h, corr_h)
+    except Exception:
+        return None
 
 
 def _rating_label(score_5: float, kind: str) -> str:

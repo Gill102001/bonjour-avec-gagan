@@ -1,7 +1,7 @@
 // Web Speech Recognition & Audio Waveform Engine for TCF Canada Examiner
 class TCFSpeechEngine {
     constructor(callbacks) {
-        this.callbacks = callbacks || {}; // onStudentSpeech, onSilenceTick, onSilenceTriggered
+        this.callbacks = callbacks || {};
         this.recognition = null;
         this.synth = window.speechSynthesis;
         this.mediaRecorder = null;
@@ -17,6 +17,7 @@ class TCFSpeechEngine {
         this.maxSilenceSeconds = 26; // More-than-25-seconds rule
         this.silenceInterval = null;
         this.isSpeakingAI = false;
+        this.aiCooldownUntil = 0;
         this.isSessionActive = false;
         this.recordedAudioBlob = null;
 
@@ -27,28 +28,31 @@ class TCFSpeechEngine {
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (SpeechRec) {
             this.recognition = new SpeechRec();
-            this.recognition.lang = 'fr-CA'; // French Canadian / International
+            this.recognition.lang = 'fr-FR'; // Fastest & most accurate French STT model in Chrome/Edge
             this.recognition.continuous = true;
             this.recognition.interimResults = true;
+            this.recognition.maxAlternatives = 1;
 
             this.recognition.onresult = (event) => {
-                if (this.isSpeakingAI) return; // Don't transcribe examiner's own voice
+                // Strictly ignore any audio while AI is speaking or within 650ms echo cooldown
+                if (this.isSpeakingAI || Date.now() < this.aiCooldownUntil) return;
+
                 let interim = '';
                 let final = '';
 
                 for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    const transcriptChunk = event.results[i][0].transcript;
                     if (event.results[i].isFinal) {
-                        final += event.results[i][0].transcript;
+                        final += transcriptChunk + ' ';
                     } else {
-                        interim += event.results[i][0].transcript;
+                        interim += transcriptChunk;
                     }
                 }
 
-                // Reset silence timer on any detected voice
                 this.resetSilenceTimer();
 
                 if (this.callbacks.onInterim) {
-                    this.callbacks.onInterim(interim || final);
+                    this.callbacks.onInterim((final + interim).trim());
                 }
 
                 if (final && final.trim().length > 0) {
@@ -59,12 +63,14 @@ class TCFSpeechEngine {
             };
 
             this.recognition.onerror = (e) => {
-                console.warn("Speech recognition warning/error:", e.error);
+                if (e.error !== 'aborted' && e.error !== 'no-speech') {
+                    console.warn("Speech recognition warning/error:", e.error);
+                }
             };
 
             this.recognition.onend = () => {
-                // Keep listening if session is still active and AI isn't speaking
-                if (this.isSessionActive && !this.isSpeakingAI) {
+                // Restart recognition ONLY when session is active and AI is NOT speaking
+                if (this.isSessionActive && !this.isSpeakingAI && Date.now() >= this.aiCooldownUntil) {
                     try { this.recognition.start(); } catch (err) {}
                 }
             };
@@ -81,9 +87,15 @@ class TCFSpeechEngine {
         }
 
         try {
-            this.micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            
-            // Setup MediaRecorder to save audio
+            // Enable hardware echoCancellation + noiseSuppression so speaker audio does not echo into mic
+            this.micStream = await navigator.mediaDevices.getUserMedia({
+                audio: {
+                    echoCancellation: true,
+                    noiseSuppression: true,
+                    autoGainControl: true
+                }
+            });
+
             this.audioChunks = [];
             this.mediaRecorder = new MediaRecorder(this.micStream);
             this.mediaRecorder.ondataavailable = (e) => {
@@ -91,7 +103,6 @@ class TCFSpeechEngine {
             };
             this.mediaRecorder.start(1000);
 
-            // Setup Waveform Visualizer
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             this.audioContext = new AudioCtx();
             const source = this.audioContext.createMediaStreamSource(this.micStream);
@@ -100,15 +111,7 @@ class TCFSpeechEngine {
             source.connect(this.analyser);
 
             this.drawWaveform();
-
-            // Start Speech Recognition
-            if (this.recognition) {
-                try { this.recognition.start(); } catch (e) {}
-            }
-
-            // Start 15s Silence Detection Interval
             this.startSilenceCounter();
-
         } catch (err) {
             console.error("Microphone access denied or error:", err);
             if (this.callbacks.onError) {
@@ -138,15 +141,12 @@ class TCFSpeechEngine {
 
             for (let i = 0; i < bufferLength; i++) {
                 barHeight = (dataArray[i] / 255) * height;
-
-                // Color gradient (Blue to Crimson)
-                if (dataArray[i] > 140) {
-                    this.resetSilenceTimer(); // Activity detected
-                    this.canvasCtx.fillStyle = '#dc2626'; // Active speaking red
+                if (!this.isSpeakingAI && dataArray[i] > 140) {
+                    this.resetSilenceTimer();
+                    this.canvasCtx.fillStyle = '#dc2626';
                 } else {
-                    this.canvasCtx.fillStyle = '#2563eb'; // Blue
+                    this.canvasCtx.fillStyle = '#2563eb';
                 }
-
                 this.canvasCtx.fillRect(x, height - barHeight, barWidth, barHeight);
                 x += barWidth + 1;
             }
@@ -160,7 +160,7 @@ class TCFSpeechEngine {
         this.silenceInterval = setInterval(() => {
             if (!this.isSessionActive || this.isSpeakingAI) return;
             this.silenceSeconds += 1;
-            
+
             if (this.callbacks.onSilenceTick) {
                 this.callbacks.onSilenceTick(this.silenceSeconds, this.maxSilenceSeconds);
             }
@@ -182,40 +182,46 @@ class TCFSpeechEngine {
     }
 
     speakFrench(text, onEndCallback) {
+        // CRITICAL: Abort mic SpeechRecognition BEFORE AI speaks so AI's own voice is NEVER captured as student speech!
+        this.isSpeakingAI = true;
+        if (this.recognition) {
+            try { this.recognition.abort(); } catch (e) {}
+        }
+
         if (!this.synth) {
+            this.isSpeakingAI = false;
             if (onEndCallback) onEndCallback();
             return;
         }
 
-        this.synth.cancel(); // Stop any pending speech
-        this.isSpeakingAI = true;
+        this.synth.cancel();
 
         const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'fr-CA';
-        utterance.rate = 0.95; // Clear examiner pacing
+        utterance.lang = 'fr-FR';
+        utterance.rate = 0.96;
         utterance.pitch = 1.0;
 
-        // Try to find a French voice
         const voices = this.synth.getVoices();
         const frenchVoice = voices.find(v => v.lang.startsWith('fr') || v.name.toLowerCase().includes('french'));
         if (frenchVoice) {
             utterance.voice = frenchVoice;
         }
 
-        utterance.onend = () => {
-            this.isSpeakingAI = false;
-            this.resetSilenceTimer();
-            if (onEndCallback) onEndCallback();
-            // Resume recognition after AI finishes speaking
-            if (this.recognition && this.isSessionActive) {
-                try { this.recognition.start(); } catch (e) {}
-            }
+        const finishAISpeech = () => {
+            // 650ms cooldown so speaker tail/echo dies completely before mic starts listening again
+            this.aiCooldownUntil = Date.now() + 650;
+            setTimeout(() => {
+                this.isSpeakingAI = false;
+                this.resetSilenceTimer();
+                if (onEndCallback) onEndCallback();
+                if (this.recognition && this.isSessionActive) {
+                    try { this.recognition.start(); } catch (e) {}
+                }
+            }, 650);
         };
 
-        utterance.onerror = () => {
-            this.isSpeakingAI = false;
-            if (onEndCallback) onEndCallback();
-        };
+        utterance.onend = finishAISpeech;
+        utterance.onerror = finishAISpeech;
 
         this.synth.speak(utterance);
     }
@@ -225,7 +231,7 @@ class TCFSpeechEngine {
         clearInterval(this.silenceInterval);
         if (this.synth) this.synth.cancel();
         if (this.recognition) {
-            try { this.recognition.stop(); } catch (e) {}
+            try { this.recognition.abort(); } catch (e) {}
         }
         if (this.animationFrameId) cancelAnimationFrame(this.animationFrameId);
 

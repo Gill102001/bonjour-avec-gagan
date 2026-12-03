@@ -101,7 +101,16 @@ async function startSpeakingSession() {
     speechEngine = new TCFSpeechEngine({
         onStudentSpeech: (text) => handleStudentSpeech(text),
         onInterim: (text) => {
-            document.getElementById('interim-speech-preview').innerText = text;
+            latestInterimSpeech = text || "";
+            const combined = [pendingStudentBuffer, latestInterimSpeech].filter(Boolean).join(" ").trim();
+            if (combined) {
+                document.getElementById('interim-speech-preview').innerText = combined;
+                // Keep resetting debounce while user is actively speaking interim words!
+                if (currentTaskNumber !== 3 && latestInterimSpeech.trim()) {
+                    clearTimeout(turnDebounceTimer);
+                    turnDebounceTimer = setTimeout(() => commitStudentTurnNow(), 2200);
+                }
+            }
         },
         onSilenceTick: (sec, max) => {
             if (isInPrepPhase) return;
@@ -236,12 +245,13 @@ async function triggerExaminerTurn(studentText, isSilence = false) {
 }
 
 let pendingStudentBuffer = "";
+let latestInterimSpeech = "";
 let turnDebounceTimer = null;
 
 function handleStudentSpeech(text) {
     if (!text || text.trim().length === 0) return;
 
-    // Accumulate all sentences into the current turn buffer
+    latestInterimSpeech = "";
     pendingStudentBuffer = pendingStudentBuffer
         ? `${pendingStudentBuffer} ${text.trim()}`
         : text.trim();
@@ -249,38 +259,38 @@ function handleStudentSpeech(text) {
     document.getElementById('interim-speech-preview').innerText = pendingStudentBuffer;
     updateAIStatus("Je vous écoute... (Continuez à parler)", "bg-emerald-500 animate-pulse");
 
-    // Clear any existing wait timer whenever student speaks more
     clearTimeout(turnDebounceTimer);
 
     if (currentTaskNumber === 3) {
-        // Task 3 (Expression of Opinion): AI listens WITHOUT interrupting the candidate's monologue.
-        // Commit text to transcript after 3.5s pause, but DO NOT trigger AI reply (AI only speaks after >25s silence or Finish).
         turnDebounceTimer = setTimeout(() => {
-            if (pendingStudentBuffer.trim()) {
+            const fullTxt = [pendingStudentBuffer, latestInterimSpeech].filter(Boolean).join(" ").trim();
+            if (fullTxt) {
                 conversationHistory.push({
                     speaker: 'student',
-                    text: pendingStudentBuffer.trim(),
+                    text: fullTxt,
                     timestamp: Math.round((Date.now() - sessionStartTime) / 1000)
                 });
                 pendingStudentBuffer = "";
+                latestInterimSpeech = "";
                 renderTranscriptFeed();
                 document.getElementById('interim-speech-preview').innerText = "Je vous écoute... (Continuez votre exposé)";
             }
-        }, 3500);
+        }, 2500);
     } else {
-        // Task 1 & Task 2: Wait 3.8 seconds of complete silence after candidate's last word before AI responds
+        // Task 1 & Task 2: Wait 2.2 seconds of silence after candidate's last word before AI responds
         turnDebounceTimer = setTimeout(() => {
             commitStudentTurnNow();
-        }, 3800);
+        }, 2200);
     }
 }
 
 function commitStudentTurnNow() {
     clearTimeout(turnDebounceTimer);
-    const fullTurnText = pendingStudentBuffer.trim();
+    const fullTurnText = [pendingStudentBuffer, latestInterimSpeech].filter(Boolean).join(" ").trim();
     if (!fullTurnText) return;
 
     pendingStudentBuffer = "";
+    latestInterimSpeech = "";
     conversationHistory.push({
         speaker: 'student',
         text: fullTurnText,
