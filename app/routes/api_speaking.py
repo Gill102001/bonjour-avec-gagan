@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Request
 from app.database import get_db
 from app.auth import get_current_user
 from app.models import SpeakingTurnRequest, SpeakingFinishRequest
-from app.ai_service import generate_examiner_reply
+from app.ai_service import generate_examiner_reply, transcribe_audio_with_whisper
 from app.evaluation_engine import evaluate_speaking_transcript
 from app.config import UPLOADS_DIR
 
@@ -54,6 +54,7 @@ def finish_speaking_session(req: SpeakingFinishRequest, request: Request):
     cursor = conn.cursor()
 
     audio_filename = None
+    audio_path = None
     if req.audio_base64:
         try:
             audio_bytes = base64.b64decode(req.audio_base64.split(",")[-1])
@@ -64,17 +65,41 @@ def finish_speaking_session(req: SpeakingFinishRequest, request: Request):
         except Exception as e:
             print(f"Error saving audio recording: {e}")
 
+    transcript_to_grade = list(req.transcript or [])
+    whisper_txt = transcribe_audio_with_whisper(audio_path) if audio_path else ""
+    if whisper_txt:
+        student_msgs = [t for t in transcript_to_grade if t.get("speaker") == "student"]
+        browser_words = sum(len((t.get("text") or "").split()) for t in student_msgs)
+        whisper_words = len(whisper_txt.split())
+        # If Chrome Web Speech missed >45% of what Whisper heard, add/recover Whisper transcript
+        if whisper_words >= 4 and (browser_words == 0 or browser_words < int(whisper_words * 0.55)):
+            if not student_msgs:
+                transcript_to_grade.append({
+                    "speaker": "student",
+                    "text": whisper_txt,
+                    "timestamp": req.duration_seconds
+                })
+            else:
+                transcript_to_grade.append({
+                    "speaker": "student",
+                    "text": whisper_txt,
+                    "timestamp": req.duration_seconds,
+                    "source": "whisper_recovery"
+                })
+
     cursor.execute("""
     INSERT INTO sessions (user_id, mode, module_type, task_number, topic_id, duration_seconds, audio_url, transcript_json, status)
     VALUES (?, ?, 'speaking', ?, ?, ?, ?, ?, 'completed')
     """, (
         actual_user_id, req.mode, req.task_number, req.topic_id, req.duration_seconds,
         f"/uploads/{audio_filename}" if audio_filename else None,
-        json.dumps(req.transcript, ensure_ascii=False)
+        json.dumps(transcript_to_grade, ensure_ascii=False)
     ))
     session_id = cursor.lastrowid
 
-    eval_result = evaluate_speaking_transcript(req.transcript, req.task_number, req.duration_seconds)
+    eval_result = evaluate_speaking_transcript(transcript_to_grade, req.task_number, req.duration_seconds)
+    if whisper_txt:
+        eval_result["report_json"]["whisper_transcript"] = whisper_txt
 
     cursor.execute("""
     INSERT INTO evaluations (

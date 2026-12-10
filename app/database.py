@@ -140,6 +140,7 @@ def seed_initial_data(conn):
     for k, v in [
         ("examiner_prompt", DEFAULT_EXAMINER_PROMPT),
         ("openai_api_key", ""),
+        ("gemini_api_key", ""),
         ("azure_speech_key", ""),
         ("silence_seconds", "25"),
     ]:

@@ -304,6 +304,9 @@ async function loadAdminSettings() {
         if (data.openai_api_key) {
             document.getElementById('setting-openai-key').value = data.openai_api_key;
         }
+        if (data.gemini_api_key && document.getElementById('setting-gemini-key')) {
+            document.getElementById('setting-gemini-key').value = data.gemini_api_key;
+        }
     } catch (e) {
         console.error("Error loading settings:", e);
     }
@@ -313,6 +316,7 @@ async function saveAdminSettings() {
     const prompt = document.getElementById('setting-examiner-prompt').value;
     const silence = document.getElementById('setting-silence-seconds').value;
     const openaiKey = document.getElementById('setting-openai-key').value.trim();
+    const geminiKey = document.getElementById('setting-gemini-key')?.value.trim() || "";
 
     try {
         const fetcher = window.apiFetch || fetch;
@@ -322,7 +326,8 @@ async function saveAdminSettings() {
             body: JSON.stringify({
                 examiner_prompt: prompt,
                 silence_seconds: silence,
-                openai_api_key: openaiKey
+                openai_api_key: openaiKey,
+                gemini_api_key: geminiKey
             })
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);

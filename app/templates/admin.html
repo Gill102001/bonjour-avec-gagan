@@ -89,7 +89,7 @@
                     <textarea id="setting-examiner-prompt" rows="8" class="w-full p-4 text-xs font-mono rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 text-slate-800 leading-relaxed"></textarea>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div class="space-y-1">
                         <label class="text-xs font-bold text-slate-700" data-i18n="admin_silence_label">Délai avant relance en cas de silence (secondes) :</label>
                         <input type="number" min="10" max="60" id="setting-silence-seconds" value="25" class="w-full p-2.5 text-xs rounded-xl border border-slate-300">
@@ -98,6 +98,14 @@
                         <label class="text-xs font-bold text-slate-700" data-i18n="admin_openai_label">Clé API OpenAI (Optionnelle) :</label>
                         <input type="password" id="setting-openai-key" placeholder="sk-..." class="w-full p-2.5 text-xs rounded-xl border border-slate-300">
                     </div>
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold text-slate-700" data-i18n="admin_gemini_label">Clé API Gemini (Optionnelle) :</label>
+                        <input type="password" id="setting-gemini-key" placeholder="AIza..." class="w-full p-2.5 text-xs rounded-xl border border-slate-300">
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-[11px] text-brand-900">
+                    💡 <span data-i18n="admin_ai_key_tip">Ajoutez une clé OpenAI (GPT-4o + Whisper audio) ou Google Gemini pour des corrections grammaticales, phonétiques et B2–C1 ultra-avancées. Sans clé, le moteur intégré local reste actif.</span>
                 </div>
 
                 <button onclick="saveAdminSettings()" class="px-6 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl text-xs shadow transition" data-i18n="admin_prompt_save">
@@ -263,5 +271,5 @@
 </div>
 
 <!-- Admin Controller Script -->
-<script src="/static/js/admin.js?v=20261204"></script>
+<script src="/static/js/admin.js?v=20261210"></script>
 {% endblock %}

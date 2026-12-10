@@ -23,7 +23,8 @@ def generate_examiner_reply(
 ) -> Dict[str, Any]:
     """Generates the next examiner question or role-play response following Bonjour avec Gagan's official scripts."""
     settings = get_examiner_settings()
-    openai_key = settings.get("openai_api_key") or os.getenv("OPENAI_API_KEY", "")
+    openai_key = (settings.get("openai_api_key") or os.getenv("OPENAI_API_KEY", "")).strip()
+    gemini_key = (settings.get("gemini_api_key") or os.getenv("GEMINI_API_KEY", "")).strip()
 
     conn = get_db()
     cursor = conn.cursor()
@@ -39,6 +40,16 @@ def generate_examiner_reply(
             "reply": "Bonjour. Bienvenue dans la première partie. Nous allons faire connaissance pendant deux minutes. Pour commencer, pouvez-vous vous présenter en quelques phrases ?",
             "status": "active"
         }
+
+    # Unclear / inaudible speech check: ask student to repeat in French instead of guessing
+    if not is_silence_prompt and student_latest_text is not None:
+        cleaned_txt = student_latest_text.strip().lower()
+        ai_turns_so_far = [h for h in conversation_history if h.get("speaker") == "ai"]
+        if len(ai_turns_so_far) > 0 and cleaned_txt in {"", "...", "euh", "uh", "um", "hmm", "[inaudible]", "inaudible"}:
+            return {
+                "reply": "Pardon, je n'ai pas bien saisi votre réponse. Pouvez-vous répéter plus clairement, s'il vous plaît ?",
+                "status": "active"
+            }
 
     # More-than-25-seconds silence rule
     if is_silence_prompt:
@@ -67,32 +78,48 @@ def generate_examiner_reply(
             ]
         return {"reply": random.choice(silence_responses), "status": "active", "is_relance": True}
 
-    # If OpenAI API Key is configured, use GPT-4o with the Final Prompt
+    # Prefer OpenAI GPT-4o or Gemini when configured
     if openai_key and len(openai_key) > 20:
         try:
             return call_openai_examiner(openai_key, topic, questions, conversation_history, student_latest_text, settings)
         except Exception as e:
-            print(f"OpenAI API call failed, falling back to local examiner engine: {e}")
+            print(f"OpenAI API call failed, trying Gemini / local fallback: {e}")
+
+    if gemini_key and len(gemini_key) > 20:
+        try:
+            return call_gemini_examiner(gemini_key, topic, questions, conversation_history, student_latest_text, settings)
+        except Exception as e:
+            print(f"Gemini API call failed, falling back to local examiner engine: {e}")
 
     return run_local_tcf_engine(topic, questions, conversation_history, student_latest_text)
 
-def call_openai_examiner(
-    api_key: str,
-    topic: Any,
-    questions: List[Any],
-    history: List[Dict[str, Any]],
-    student_text: str,
-    settings: Dict[str, str]
-) -> Dict[str, Any]:
-    system_prompt = settings.get("examiner_prompt", DEFAULT_EXAMINER_PROMPT)
+def transcribe_audio_with_whisper(audio_path) -> str:
+    """Uses OpenAI Whisper (whisper-1) to recover exact spoken French transcript if OpenAI key is configured."""
+    try:
+        settings = get_examiner_settings()
+        openai_key = (settings.get("openai_api_key") or os.getenv("OPENAI_API_KEY", "")).strip()
+        if not openai_key or len(openai_key) < 20 or not audio_path or not audio_path.exists():
+            return ""
+        with open(audio_path, "rb") as f:
+            resp = requests.post(
+                "https://api.openai.com/v1/audio/transcriptions",
+                headers={"Authorization": f"Bearer {openai_key}"},
+                files={"file": (audio_path.name, f, "audio/webm")},
+                data={"model": "whisper-1", "language": "fr"},
+                timeout=20
+            )
+        if resp.status_code == 200:
+            return (resp.json().get("text") or "").strip()
+    except Exception as e:
+        print(f"Whisper transcription skipped: {e}")
+    return ""
 
+def _build_examiner_task_instructions(topic: Any, questions: List[Any]) -> str:
     task_num = topic["task_number"]
     topic_title = topic["title"]
     scenario = topic["scenario"] or ""
-
     q_list_text = "\n".join([f"- {q['question_french']}" for q in questions])
-
-    task_instructions = f"""
+    return f"""
 CURRENT EXAM TASK:
 Module: Expression Orale - Tâche {task_num}: {topic_title}
 Scenario / Topic: {scenario}
@@ -104,7 +131,19 @@ STRICT RULES:
 - Tâche 2: Stay strictly in character ({scenario}). Answer the candidate's question in 1 or 2 natural sentences. Use tu with a close friend, vous with a landlord/receptionist/formal contact. Never take over the conversation.
 - Tâche 3: Listen without interrupting. Give the student the floor. Only ask a short open follow-up if needed.
 - Always respond ONLY in French during the simulation. Never give corrections or scores during the simulation.
+- If the student's message is unclear or unintelligible, politely ask them to repeat in French rather than guessing.
 """
+
+def call_openai_examiner(
+    api_key: str,
+    topic: Any,
+    questions: List[Any],
+    history: List[Dict[str, Any]],
+    student_text: str,
+    settings: Dict[str, str]
+) -> Dict[str, Any]:
+    system_prompt = settings.get("examiner_prompt", DEFAULT_EXAMINER_PROMPT)
+    task_instructions = _build_examiner_task_instructions(topic, questions)
 
     messages = [
         {"role": "system", "content": f"{system_prompt}\n\n{task_instructions}"}
@@ -137,6 +176,43 @@ STRICT RULES:
         return {"reply": reply_text, "status": "active"}
     else:
         raise Exception(f"OpenAI error: {response.text}")
+
+def call_gemini_examiner(
+    api_key: str,
+    topic: Any,
+    questions: List[Any],
+    history: List[Dict[str, Any]],
+    student_text: str,
+    settings: Dict[str, str]
+) -> Dict[str, Any]:
+    system_prompt = settings.get("examiner_prompt", DEFAULT_EXAMINER_PROMPT)
+    task_instructions = _build_examiner_task_instructions(topic, questions)
+
+    conv_lines = []
+    for h in history[-10:]:
+        lbl = "Examinateur" if h.get("speaker") == "ai" else "Candidat"
+        conv_lines.append(f"{lbl}: {h.get('text', '')}")
+    if student_text:
+        conv_lines.append(f"Candidat: {student_text}")
+    else:
+        conv_lines.append("Candidat: [Start this task with the exact scripted opening greeting and instructions in French.]")
+
+    full_prompt = f"{system_prompt}\n\n{task_instructions}\n\nConversation so far:\n" + "\n".join(conv_lines) + "\n\nRespond ONLY as the French examiner in 1-2 natural French sentences:"
+
+    resp = requests.post(
+        f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}",
+        headers={"Content-Type": "application/json"},
+        json={
+            "contents": [{"parts": [{"text": full_prompt}]}],
+            "generationConfig": {"temperature": 0.6, "maxOutputTokens": 180}
+        },
+        timeout=15
+    )
+    if resp.status_code == 200:
+        data = resp.json()
+        reply_text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
+        return {"reply": reply_text, "status": "active"}
+    raise Exception(f"Gemini error: {resp.text}")
 
 def run_local_tcf_engine(topic: Any, questions: List[Any], history: List[Dict[str, Any]], student_text: str) -> Dict[str, Any]:
     task_num = topic["task_number"]

@@ -2,6 +2,7 @@ import os
 import re
 import json
 import html
+import difflib
 import requests
 from typing import Dict, Any, List, Tuple
 
@@ -23,6 +24,13 @@ ENGLISH_INTRUSION_WORDS = [
 
 # Pattern: (regex, category, correction, explanation_fr, explanation_en)
 COMMON_FRENCH_ERROR_RULES: List[Tuple[str, str, str, str, str]] = [
+    # Mixed time expressions ("il y a trois ans depuis je vis...")
+    (r"\bil y a\s+(\d+|un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|quelques)\s+(ans?|mois)\s+depuis(?:\s+que)?\s+", "grammaire", r"Cela fait \1 \2 que ",
+     "Ne combinez jamais « il y a » et « depuis ». Utilisez « Cela fait [durée] que [verbe au présent] » ou « [verbe] depuis [durée] ».",
+     "Never mix 'il y a' and 'depuis'. Use 'Cela fait ... ans que ...' or 'je vis ... depuis ... ans'."),
+    (r"\bdepuis\s+(\d+|un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)\s+(ans?|mois)\s+il y a\b", "grammaire", r"depuis \1 \2",
+     "N'ajoutez pas « il y a » avec « depuis » pour exprimer une durée qui continue.",
+     "Do not combine 'depuis' with 'il y a' for an ongoing duration."),
     (r"\bje suis habiter\b", "grammaire", "j'habite",
      "Ne pas utiliser l'auxiliaire « être » avec un verbe au présent.",
      "Do not use the auxiliary 'être' with a present-tense verb."),
@@ -38,7 +46,31 @@ COMMON_FRENCH_ERROR_RULES: List[Tuple[str, str, str, str, str]] = [
     (r"\bje habite\b", "grammaire", "j'habite",
      "Élision obligatoire devant un h muet : « j'habite ».",
      "Mandatory elision before silent h: 'j'habite'."),
-    (r"\bmon nom est\b", "lexique", "je m'appelle",
+    (r"\bde utiliser\b", "grammaire", "d'utiliser",
+     "Élision obligatoire de « de » devant une voyelle : « d'utiliser ».",
+     "Mandatory elision of 'de' before a vowel: 'd'utiliser'."),
+    (r"\bde apprendre\b", "grammaire", "d'apprendre",
+     "Élision obligatoire de « de » devant une voyelle : « d'apprendre ».",
+     "Mandatory elision of 'de' before a vowel: 'd'apprendre'."),
+    (r"\bde étudier\b", "grammaire", "d'étudier",
+     "Élision obligatoire de « de » devant une voyelle : « d'étudier ».",
+     "Mandatory elision of 'de' before a vowel: 'd'étudier'."),
+    (r"\bque internet\b", "grammaire", "qu'internet",
+     "Élision obligatoire de « que » devant la voyelle « i » : « qu'internet ».",
+     "Mandatory elision of 'que' before a vowel: 'qu'internet'."),
+    (r"\bque (il|elle|on|ils|elles)\b", "grammaire", r"qu'\1",
+     "Élision obligatoire de « que » devant « il / elle / on ».",
+     "Mandatory elision of 'que' before 'il/elle/on': use 'qu'il' / 'qu'elle' / 'qu'on'."),
+    (r"\bsi il\b", "grammaire", "s'il",
+     "Élision obligatoire : « si + il » devient « s'il ».",
+     "Mandatory elision: 'si + il' becomes 's'il'."),
+    (r"\bprocessus de travailler\b", "vocabulaire", "processus de travail",
+     "Utilisez le nom « travail » plutôt que l'infinitif « travailler » après « processus de ».",
+     "Use the noun 'travail' rather than the infinitive 'travailler' after 'processus de'."),
+    (r"\bfaciliter des processus\b", "grammaire", "faciliter les processus",
+     "Ici, on parle des processus en général : utilisez l'article défini « les processus ».",
+     "Use the definite article 'les' for general processes: 'faciliter les processus'."),
+    (r"\bmon nom est\b", "vocabulaire", "je m'appelle",
      "En français naturel, on dit « je m'appelle » plutôt que « mon nom est ».",
      "In natural French, say 'je m'appelle' rather than translating 'my name is'."),
     (r"\bj'ai habité\b(?=.*(?:actuellement|maintenant|en ce moment))", "grammaire", "j'habite",
@@ -47,15 +79,33 @@ COMMON_FRENCH_ERROR_RULES: List[Tuple[str, str, str, str, str]] = [
     (r"\b(?:à|en)\s+Canada\b", "grammaire", "au Canada",
      "« Canada » est un pays masculin : on utilise la préposition « au Canada ».",
      "'Canada' is a masculine country: use 'au Canada'."),
-    (r"\b(?:en|dans)\s+(?:Montréal|Toronto|Vancouver|Québec|Ottawa|Brampton|Timmins|Inde)\b", "grammaire", "à (ville) / en Inde",
-     "Devant une ville, on utilise « à » (à Montréal, à Toronto). Devant un pays féminin, « en » (en Inde).",
-     "Use 'à' before cities (à Montréal) and 'en' before feminine countries (en Inde)."),
+    (r"\b(?:en|dans)\s+(?:Montréal|Toronto|Vancouver|Québec|Ottawa|Brampton|Timmins)\b", "grammaire", "à (ville)",
+     "Devant une ville, on utilise toujours la préposition « à » (à Montréal, à Toronto).",
+     "Always use 'à' before city names (à Montréal, à Toronto)."),
+    (r"\b(?:à|dans)\s+(?:Inde|France)\b", "grammaire", "en (pays féminin)",
+     "Devant un pays féminin (Inde, France), on utilise « en » (en Inde, en France).",
+     "Before feminine countries (Inde, France), use 'en' (en Inde, en France)."),
     (r"\bmon travail est beaucoup intéressant\b", "grammaire", "mon travail est très intéressant",
      "« Beaucoup » ne modifie pas directement un adjectif qualificatif ; utilisez « très ».",
      "'Beaucoup' cannot directly modify an adjective; use 'très'."),
-    (r"\bbeaucoup\s+(?:bon|bien|important|difficile|facile|intéressant)\b", "grammaire", "très ...",
+    (r"\bbeaucoup\s+(bon|bien|important|importante|difficile|facile|intéressant|intéressante)\b", "grammaire", r"très \1",
      "Utilisez « très » (et non « beaucoup ») devant un adjectif ou adverbe.",
      "Use 'très' (not 'beaucoup') before an adjective or adverb."),
+    (r"\bbeaucoup des\b", "grammaire", "beaucoup de",
+     "Après l'adverbe de quantité « beaucoup », on utilise « de / d' » (sans « des »).",
+     "After 'beaucoup', always use 'de / d'' instead of 'des'."),
+    (r"\bles gens pense\b", "grammaire", "les gens pensent",
+     "Le sujet « les gens » est toujours pluriel : « les gens pensent ».",
+     "'Les gens' is always plural, so conjugate as 'les gens pensent'."),
+    (r"\bje cherche pour\b", "grammaire", "je cherche",
+     "Le verbe « chercher » est transitif direct (pas besoin de « pour »).",
+     "'Chercher' already means 'to look for' — do not add 'pour'."),
+    (r"\bécouter à la musique\b", "grammaire", "écouter de la musique",
+     "« Écouter » est transitif direct ; dites « écouter de la musique » ou « écouter la musique ».",
+     "'Écouter' takes no preposition 'à': say 'écouter de la musique'."),
+    (r"\bje visite (mon ami|ma famille|mes parents|mes amis)\b", "vocabulaire", r"je rends visite à \1",
+     "Pour une personne, on dit « rendre visite à » (on utilise « visiter » pour un lieu).",
+     "Use 'rendre visite à' when visiting people ('visiter' is only for places)."),
     (r"\bj'aimeraos\b", "grammaire", "j'aimerais",
      "Le conditionnel présent de « aimer » s'écrit « j'aimerais ».",
      "The conditional present of 'aimer' is spelled 'j'aimerais'."),
@@ -71,7 +121,7 @@ COMMON_FRENCH_ERROR_RULES: List[Tuple[str, str, str, str, str]] = [
     (r"\bles transports en commun est\b", "grammaire", "les transports en commun sont",
      "Le sujet « les transports en commun » est pluriel ; le verbe doit être au pluriel (« sont »).",
      "The subject 'les transports en commun' is plural, so the verb must be 'sont'."),
-    (r"\ben transports en commun\b", "lexique", "en transport en commun",
+    (r"\ben transports en commun\b", "vocabulaire", "en transport en commun",
      "L'expression désignant le mode de déplacement s'emploie au singulier : « en transport en commun ».",
      "When referring to the mode of transport, use the singular: 'en transport en commun'."),
     (r"\bla festival\b", "grammaire", "le festival",
@@ -80,13 +130,16 @@ COMMON_FRENCH_ERROR_RULES: List[Tuple[str, str, str, str, str]] = [
     (r"\bun atmosphère\b", "grammaire", "une atmosphère",
      "« Atmosphère » est un nom féminin ; on dit « une atmosphère ».",
      "'Atmosphère' is feminine, so use 'une atmosphère'."),
+    (r"\bun question\b", "grammaire", "une question",
+     "« Question » est un nom féminin : « une question ».",
+     "'Question' is feminine: use 'une question'."),
     (r"\bdévelopper des nouvelles compétences\b", "grammaire", "développer de nouvelles compétences",
      "Devant un adjectif précédant un nom pluriel, « des » devient « de ».",
      "Before an adjective + plural noun, 'des' becomes 'de'."),
     (r"\bquel type d'activités sont proposées\b", "grammaire", "quel type d'activités est proposé",
      "Le noyau du sujet « quel type » est singulier.",
      "The head noun 'quel type' is singular."),
-    (r"\bsur la place\b", "lexique", "sur place",
+    (r"\bsur la place\b", "vocabulaire", "sur place",
      "L'expression correcte pour dire « à cet endroit » est « sur place ».",
      "The idiomatic expression meaning 'on site' is 'sur place'."),
     (r"\bj'ai allé\b", "grammaire", "je suis allé(e)",
@@ -143,19 +196,19 @@ COMMON_FRENCH_ERROR_RULES: List[Tuple[str, str, str, str, str]] = [
     (r"\bde inde\b", "grammaire", "d'Inde",
      "Devant une voyelle, « de » s'élide en « d' » : « d'Inde ».",
      "Before a vowel, 'de' elides to 'd'': 'd'Inde'."),
-    (r"\bje suis de (?:l')?inde\b", "lexique", "je viens d'Inde",
+    (r"\bje suis de (?:l')?inde\b", "vocabulaire", "je viens d'Inde",
      "Pour indiquer l'origine, l'expression naturelle est « je viens d'Inde ».",
      "To state your country of origin, say 'je viens d'Inde'."),
-    (r"\bdans mon temps libre\b", "lexique", "pendant mon temps libre",
+    (r"\bdans mon temps libre\b", "vocabulaire", "pendant mon temps libre",
      "On dit « pendant mon temps libre » (et non « dans »).",
      "Say 'pendant mon temps libre' rather than 'dans mon temps libre'."),
     (r"\bj'ai fini mon étude\b", "grammaire", "j'ai terminé mes études",
      "« Études » s'emploie généralement au pluriel et avec le verbe « terminer ».",
      "'Études' is normally plural and pairs better with 'terminer'."),
-    (r"\bje veux\b", "lexique", "je souhaite / j'aimerais",
+    (r"\bje veux\b", "vocabulaire", "je souhaite / j'aimerais",
      "Dans un entretien formel, « je souhaite » ou « j'aimerais » est plus poli que « je veux ».",
      "In a formal TCF interview, 'je souhaite' or 'j'aimerais' is more polite than 'je veux'."),
-    (r"\bje suis bon\b", "lexique", "je vais bien",
+    (r"\bje suis bon\b", "vocabulaire", "je vais bien",
      "Pour répondre à « comment allez-vous ? », on dit « je vais bien » (et non « je suis bon »).",
      "To say you are doing well, say 'je vais bien' rather than 'je suis bon'."),
     (r"\b(?:euh|uh|um)[,\s]+(?:euh|uh|um)\b", "grammaire", "",
@@ -184,11 +237,136 @@ def calculate_nclc(score_out_of_20: float) -> Tuple[int, str]:
         return (10, "C2")
 
 
-def _analyze_text_errors(text: str) -> Tuple[List[Dict[str, str]], str, str, str]:
+def _compute_word_diff_html(orig: str, corr: str) -> Tuple[str, str]:
+    """Produces inline red/green HTML highlights comparing original vs corrected French word-by-word."""
+    orig_tokens = re.findall(r"[^\s.,!?;:]+|[.,!?;:]", orig.strip())
+    corr_tokens = re.findall(r"[^\s.,!?;:]+|[.,!?;:]", corr.strip())
+    if not orig_tokens:
+        return (html.escape(orig), html.escape(corr))
+
+    matcher = difflib.SequenceMatcher(None, [t.lower() for t in orig_tokens], [t.lower() for t in corr_tokens])
+    orig_parts: List[str] = []
+    corr_parts: List[str] = []
+
+    def _join_tokens(parts: List[str]) -> str:
+        out = ""
+        for p in parts:
+            if p in {".", ",", "!", "?", ";", ":"} or p.startswith('<span') and any(p.endswith(f'>{ch}</span>') for ch in [".", ",", "!", "?"]):
+                out += p
+            elif not out:
+                out = p
+            else:
+                out += " " + p
+        return out
+
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag == "equal":
+            for t in orig_tokens[i1:i2]:
+                orig_parts.append(html.escape(t))
+            for t in corr_tokens[j1:j2]:
+                corr_parts.append(html.escape(t))
+        elif tag in ("replace", "delete"):
+            chunk_o_list = [t for t in orig_tokens[i1:i2] if t not in {".", ",", "!", "?", ";", ":"}]
+            if chunk_o_list:
+                orig_parts.append(
+                    f'<span class="bg-red-200/80 text-red-900 px-1 rounded font-semibold">{html.escape(" ".join(chunk_o_list))}</span>'
+                )
+            if tag == "replace":
+                chunk_c = " ".join(corr_tokens[j1:j2])
+                if chunk_c:
+                    corr_parts.append(
+                        f'<span class="bg-emerald-200/80 text-emerald-900 px-1 rounded font-semibold">{html.escape(chunk_c)}</span>'
+                    )
+        elif tag == "insert":
+            pure_words = [t for t in corr_tokens[j1:j2] if t not in {".", ",", "!", "?", ";", ":"}]
+            if pure_words:
+                corr_parts.append(
+                    f'<span class="bg-emerald-200/80 text-emerald-900 px-1 rounded font-semibold">{html.escape(" ".join(pure_words))}</span>'
+                )
+            else:
+                for p in corr_tokens[j1:j2]:
+                    corr_parts.append(html.escape(p))
+
+    return (_join_tokens(orig_parts), _join_tokens(corr_parts))
+
+
+def _build_b2_c1_upgrade(corrected_str: str) -> str:
+    """Produces a natural B2-C1 stylistic upgrade preserving the candidate's original meaning."""
+    s = (corrected_str or "").strip()
+    if not s:
+        return ""
+    up = s
+    # Natural lexical & connector upgrades for B2-C1 register
+    upgrades = [
+        (r"\bj'habite au Canada\b", "je réside actuellement au Canada"),
+        (r"\bje vis au Canada\b", "je réside au Canada"),
+        (r"\bj'aime le football\b", "je me passionne notamment pour le football"),
+        (r"\bj'aime le sport\b", "je pratique régulièrement des activités sportives"),
+        (r"\bj'aime la musique\b", "j'apprécie particulièrement la musique"),
+        (r"\bj'aime\b", "j'apprécie particulièrement"),
+        (r"\bje travaille\b", "j'exerce une activité professionnelle"),
+        (r"\bpour améliorer mon français\b", "afin de perfectionner ma maîtrise du français"),
+        (r"\bparce que\b", "étant donné que"),
+        (r"\bmais\b", "toutefois,"),
+        (r"\bje pense que\b", "à mon avis, il est indéniable que"),
+        (r"\bc'est très important\b", "cela revêt une importance capitale"),
+        (r"\bbeaucoup de\b", "de nombreux"),
+        (r"\bil y a beaucoup de\b", "on constate la présence de nombreux"),
+    ]
+    for pat, rep in upgrades:
+        up = re.sub(pat, rep, up, count=1, flags=re.IGNORECASE)
+
+    # Prepend a natural B2 discourse connector if sentence doesn't start with one
+    lower_up = up.lower()
+    if not any(lower_up.startswith(c) for c in ["en effet", "à mon avis", "tout d'abord", "bonjour", "salut", "cela fait", "actuellement"]):
+        up = "En effet, " + up[0].lower() + up[1:]
+    elif lower_up.startswith("bonjour,"):
+        up = re.sub(r"^Bonjour,\s*", "Bonjour ! Permettez-moi de vous expliquer : ", up)
+
+    up = up[0].upper() + up[1:] if len(up) > 1 else up.upper()
+    if up[-1] not in ".!?":
+        up += "."
+    return up
+
+
+def _build_pronunciation_and_vocab_coaching(text: str) -> Tuple[str, str]:
+    """Generates targeted French pronunciation/liaison feedback and vocabulary enhancement tips."""
+    lower = (text or "").lower()
+    pron_tips = []
+    vocab_tips = []
+
+    if re.search(r"\b(deux|trois|six|dix|les|des|ces|mes|nos|vos|très)\s+[aeiouhéèêàâîôùy]", lower):
+        pron_tips.append("Required liaison (/z/): link final '-s' or '-x' smoothly into the next vowel (e.g., 'trois ans' → [tʁwa.zɑ̃], 'très important' → [tʁɛ.zɛ̃.pɔʁ.tɑ̃]).")
+    if re.search(r"\b(canada|ans|maintenant|pendant|français|important|temps)\b", lower):
+        pron_tips.append("Nasal vowels (/ɑ̃/, /ɛ̃/): keep airflow resonant through mouth and nose without pronouncing a hard trailing 'n'.")
+    if re.search(r"\b(aujourd'hui|je|veux|étudie|habite|travaille)\b", lower):
+        pron_tips.append("Articulate muted endings cleanly ('-e' silent in 'habite', 'travaille') and keep 'u' [y] rounded.")
+    if not pron_tips:
+        pron_tips.append("Keep even syllable timing (French stress falls gently on the last syllable of each phrase) and smooth vowel-to-vowel liaisons.")
+
+    if "j'habite" in lower or "je vis" in lower:
+        vocab_tips.append("'je vis / j'habite' → B2: 'je réside / je suis installé(e)'")
+    if "beaucoup" in lower or "très" in lower:
+        vocab_tips.append("'beaucoup / très' → B2: 'considérablement / particulièrement / de nombreux'")
+    if "je pense" in lower or "parce que" in lower:
+        vocab_tips.append("'je pense / parce que' → B2: 'à mon avis / étant donné que / c'est la raison pour laquelle'")
+    if not vocab_tips:
+        vocab_tips.append("Enrich your response using B2 connectors such as 'd'une part / d'autre part', 'cependant', 'par conséquent', and 'afin de'.")
+
+    return (" ".join(pron_tips[:2]), " • ".join(vocab_tips[:2]))
+
+
+def _analyze_turn_coaching(text: str) -> Dict[str, Any]:
     """
-    Finds confirmed French errors & English intrusions in candidate text and returns:
-    (errors_list, corrected_text, highlighted_original_html, highlighted_corrected_html)
+    Full coaching analysis for a turn or essay. Uses OpenAI GPT-4o or Google Gemini if configured,
+    otherwise uses strict French rules + difflib word highlights + B2-C1 upgrade + pronunciation coaching.
+    Never invents fake errors.
     """
+    # Try LLM deep coaching first if API key is configured
+    llm_res = _try_llm_turn_coaching(text)
+    if llm_res:
+        return llm_res
+
     errors: List[Dict[str, str]] = []
     matches_to_highlight: List[Tuple[int, int, str, str]] = []
 
@@ -203,7 +381,7 @@ def _analyze_text_errors(text: str) -> Tuple[List[Dict[str, str]], str, str, str
                 "category": category,
                 "original": orig,
                 "correction": resolved_corr if resolved_corr else "(à supprimer / remove)",
-                "explanation": f"{exp_fr} — {exp_en}",
+                "explanation": f"{exp_en} ({exp_fr})",
                 "explanation_fr": exp_fr,
                 "explanation_en": exp_en,
                 "rule": category.capitalize()
@@ -217,76 +395,55 @@ def _analyze_text_errors(text: str) -> Tuple[List[Dict[str, str]], str, str, str
             orig = m.group(0)
             matches_to_highlight.append((m.start(), m.end(), orig, "(en français)"))
             errors.append({
-                "category": "lexique",
+                "category": "vocabulaire",
                 "original": orig,
-                "correction": "(traduire en français / use French)",
-                "explanation": f"Mot anglais « {orig} » utilisé dans une épreuve de français. — English word '{orig}' used in a French exam.",
+                "correction": "(use French / en français)",
+                "explanation": f"English word '{orig}' used in a French exam. — Mot anglais « {orig} » utilisé en français.",
                 "explanation_fr": f"Mot anglais « {orig} » utilisé dans une épreuve de français.",
                 "explanation_en": f"English word '{orig}' used in a French exam.",
-                "rule": "Lexique"
+                "rule": "Vocabulaire"
             })
 
     matches_to_highlight.sort(key=lambda x: x[0])
 
-    orig_html_parts = []
-    corr_html_parts = []
     corr_text_parts = []
     last_idx = 0
-
     for start, end, orig, corr in matches_to_highlight:
-        plain_chunk = text[last_idx:start]
-        orig_html_parts.append(html.escape(plain_chunk))
-        corr_html_parts.append(html.escape(plain_chunk))
-        corr_text_parts.append(plain_chunk)
-
-        orig_html_parts.append(
-            f'<span class="bg-red-200/80 text-red-900 px-1 rounded font-semibold">{html.escape(orig)}</span>'
-        )
+        corr_text_parts.append(text[last_idx:start])
         if corr and not corr.startswith("("):
-            corr_html_parts.append(
-                f'<span class="bg-emerald-200/80 text-emerald-900 px-1 rounded font-semibold">{html.escape(corr)}</span>'
-            )
             corr_text_parts.append(corr)
         elif corr.startswith("("):
-            corr_html_parts.append(
-                f'<span class="bg-amber-200/80 text-amber-900 px-1 rounded font-semibold">{html.escape(corr)}</span>'
-            )
             corr_text_parts.append(orig)
-
         last_idx = end
+    corr_text_parts.append(text[last_idx:])
 
-    tail = text[last_idx:]
-    orig_html_parts.append(html.escape(tail))
-    corr_html_parts.append(html.escape(tail))
-    corr_text_parts.append(tail)
+    raw_corrected = "".join(corr_text_parts).strip()
+    polished = _polish_french_text(raw_corrected)
 
-    corrected_str = "".join(corr_text_parts).strip()
-    orig_html_str = "".join(orig_html_parts)
-    corr_html_str = "".join(corr_html_parts)
+    # Use precise word-level diff highlights so red & green highlight the exact changed words!
+    if errors:
+        orig_html_str, corr_html_str = _compute_word_diff_html(text.strip(), polished)
+    else:
+        orig_html_str = html.escape(text.strip())
+        corr_html_str = html.escape(polished)
 
-    # Optional GPT-4o deep turn correction when OpenAI key is configured in Admin Settings
-    gpt_res = _try_gpt4o_turn_correction(text)
-    if gpt_res:
-        return gpt_res
+    pron_tip, vocab_tip = _build_pronunciation_and_vocab_coaching(polished)
 
-    # Otherwise polish raw unpunctuated speech (capitalization, greetings, missing 'ans', run-on periods)
-    polished = _polish_french_text(corrected_str)
-    if not errors and polished.lower() != text.strip().lower():
-        errors.append({
-            "category": "syntaxe",
-            "original": text.strip(),
-            "correction": polished,
-            "explanation": "Amélioration de la ponctuation, des majuscules et de la structure de phrase en français. — Improved French punctuation, capitalization, and sentence structure.",
-            "explanation_fr": "Amélioration de la ponctuation, des majuscules et de la structure de phrase en français.",
-            "explanation_en": "Improved French punctuation, capitalization, and sentence structure.",
-            "rule": "Syntaxe"
-        })
-        corr_html_str = f'<span class="bg-emerald-200/80 text-emerald-900 px-1 rounded font-semibold">{html.escape(polished)}</span>'
-        corrected_str = polished
-    elif polished != corrected_str:
-        corrected_str = polished
+    return {
+        "errors": errors,
+        "corrected_text": polished,
+        "orig_html": orig_html_str,
+        "corr_html": corr_html_str,
+        "upgraded_b2_c1": _build_b2_c1_upgrade(polished),
+        "pronunciation_tip": pron_tip,
+        "vocabulary_upgrade": vocab_tip,
+    }
 
-    return (errors, corrected_str, orig_html_str, corr_html_str)
+
+def _analyze_text_errors(text: str) -> Tuple[List[Dict[str, str]], str, str, str]:
+    """Backwards-compatible wrapper returning (errors, corrected_text, orig_html, corr_html)."""
+    res = _analyze_turn_coaching(text)
+    return (res["errors"], res["corrected_text"], res["orig_html"], res["corr_html"])
 
 
 def _polish_french_text(txt: str) -> str:
@@ -313,58 +470,94 @@ def _polish_french_text(txt: str) -> str:
     return s
 
 
-def _try_gpt4o_turn_correction(text: str):
-    """If OpenAI API key is set in DB or env, performs deep human-level French correction."""
+def _try_llm_turn_coaching(text: str):
+    """Uses OpenAI GPT-4o or Google Gemini (if configured in DB/env) for genuine strict French coaching."""
     try:
         from app.database import get_db
         conn = get_db()
-        row = conn.execute("SELECT value FROM settings WHERE key = 'openai_api_key'").fetchone()
+        rows = conn.execute("SELECT key, value FROM settings WHERE key IN ('openai_api_key', 'gemini_api_key')").fetchall()
         conn.close()
-        api_key = (row["value"] if row else "") or os.getenv("OPENAI_API_KEY", "")
-        if not api_key or len(api_key) < 20:
+        kv = {r["key"]: (r["value"] or "").strip() for r in rows}
+        openai_key = kv.get("openai_api_key") or os.getenv("OPENAI_API_KEY", "").strip()
+        gemini_key = kv.get("gemini_api_key") or os.getenv("GEMINI_API_KEY", "").strip()
+
+        if len(openai_key) < 20 and len(gemini_key) < 20:
             return None
 
         prompt = (
-            "You are a strict TCF Canada French examiner. Analyze this candidate response:\n"
-            f"\"{text}\"\n\n"
-            "Return ONLY valid JSON with:\n"
+            "Act as a strict, accurate French speaking coach and TCF Canada examiner.\n"
+            f"Analyze this candidate French response: \"{text}\"\n\n"
+            "Rules:\n"
+            "- Never invent mistakes! Only report genuine grammar, pronunciation/liaison, vocabulary, or sentence structure mistakes. If the French is grammatically valid, return an empty errors array [].\n"
+            "- Keep explanations brief and clear in English (plus French summary).\n"
+            "- Provide 'corrected_text': minimal natural French correction preserving original meaning.\n"
+            "- Provide 'upgraded_b2_c1': an upgraded B2-C1 version using natural vocabulary, advanced grammar, and connectors.\n"
+            "- Provide 'pronunciation_tip': specific pronunciation/liaison/nasal guidance based on these words.\n"
+            "- Provide 'vocabulary_upgrade': 1-2 higher-level vocabulary suggestions.\n\n"
+            "Return ONLY valid JSON with keys:\n"
             "{\n"
-            '  "corrected_text": "minimal natural grammatical French correction keeping original meaning",\n'
-            '  "errors": [{"category": "grammaire|lexique", "original": "exact wrong words", "correction": "correct words", "explanation_fr": "...", "explanation_en": "..."}]\n'
+            '  "corrected_text": "...",\n'
+            '  "upgraded_b2_c1": "...",\n'
+            '  "pronunciation_tip": "...",\n'
+            '  "vocabulary_upgrade": "...",\n'
+            '  "errors": [{"category": "grammaire|prononciation|vocabulaire|syntaxe", "original": "exact wrong words", "correction": "correct words", "explanation_en": "brief English explanation", "explanation_fr": "brève explication"}]\n'
             "}"
         )
-        resp = requests.post(
-            "https://api.openai.com/v1/chat/completions",
-            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-            json={"model": "gpt-4o", "messages": [{"role": "user", "content": prompt}], "temperature": 0.2, "max_tokens": 500},
-            timeout=12
-        )
-        if resp.status_code != 200:
+
+        raw_content = None
+        if len(openai_key) >= 20:
+            resp = requests.post(
+                "https://api.openai.com/v1/chat/completions",
+                headers={"Authorization": f"Bearer {openai_key}", "Content-Type": "application/json"},
+                json={"model": "gpt-4o", "messages": [{"role": "user", "content": prompt}], "temperature": 0.15, "max_tokens": 700},
+                timeout=14
+            )
+            if resp.status_code == 200:
+                raw_content = resp.json()["choices"][0]["message"]["content"].strip()
+
+        if not raw_content and len(gemini_key) >= 20:
+            resp = requests.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={gemini_key}",
+                headers={"Content-Type": "application/json"},
+                json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0.15, "maxOutputTokens": 700}},
+                timeout=14
+            )
+            if resp.status_code == 200:
+                raw_content = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+
+        if not raw_content:
             return None
-        raw_content = resp.json()["choices"][0]["message"]["content"].strip()
-        raw_content = re.sub(r"^```json\s*|\s*```$", "", raw_content)
+
+        raw_content = re.sub(r"^```json\s*|\s*```$", "", raw_content).strip()
         parsed = json.loads(raw_content)
-        corr_txt = parsed.get("corrected_text", text)
+        corr_txt = (parsed.get("corrected_text") or text).strip()
         errs = []
-        orig_h = html.escape(text)
-        corr_h = html.escape(corr_txt)
         for e in parsed.get("errors", []):
             orig_p = e.get("original", "")
             corr_p = e.get("correction", "")
-            if orig_p:
-                orig_h = orig_h.replace(html.escape(orig_p), f'<span class="bg-red-200/80 text-red-900 px-1 rounded font-semibold">{html.escape(orig_p)}</span>', 1)
-            if corr_p:
-                corr_h = corr_h.replace(html.escape(corr_p), f'<span class="bg-emerald-200/80 text-emerald-900 px-1 rounded font-semibold">{html.escape(corr_p)}</span>', 1)
+            exp_en = e.get("explanation_en", "")
+            exp_fr = e.get("explanation_fr", "")
             errs.append({
                 "category": e.get("category", "grammaire"),
                 "original": orig_p,
                 "correction": corr_p,
-                "explanation": f"{e.get('explanation_fr', '')} — {e.get('explanation_en', '')}",
-                "explanation_fr": e.get("explanation_fr", ""),
-                "explanation_en": e.get("explanation_en", ""),
-                "rule": e.get("category", "grammaire").capitalize()
+                "explanation": f"{exp_en} ({exp_fr})" if (exp_en and exp_fr) else (exp_en or exp_fr),
+                "explanation_fr": exp_fr,
+                "explanation_en": exp_en,
+                "rule": (e.get("category") or "grammaire").capitalize()
             })
-        return (errs, corr_txt, orig_h, corr_h)
+
+        orig_h, corr_h = _compute_word_diff_html(text.strip(), corr_txt) if errs else (html.escape(text.strip()), html.escape(corr_txt))
+        p_fallback, v_fallback = _build_pronunciation_and_vocab_coaching(corr_txt)
+        return {
+            "errors": errs,
+            "corrected_text": corr_txt,
+            "orig_html": orig_h,
+            "corr_html": corr_h,
+            "upgraded_b2_c1": (parsed.get("upgraded_b2_c1") or _build_b2_c1_upgrade(corr_txt)).strip(),
+            "pronunciation_tip": (parsed.get("pronunciation_tip") or p_fallback).strip(),
+            "vocabulary_upgrade": (parsed.get("vocabulary_upgrade") or v_fallback).strip(),
+        }
     except Exception:
         return None
 
@@ -421,7 +614,11 @@ def evaluate_writing_submission(
     long_words = [w for w in unique_words if len(w) >= 7]
     lexical_ratio = len(unique_words) / max(1, word_count)
 
-    errors, corrected_text, orig_html, corr_html = _analyze_text_errors(text)
+    coaching = _analyze_turn_coaching(text)
+    errors = coaching["errors"]
+    corrected_text = coaching["corrected_text"]
+    orig_html = coaching["orig_html"]
+    corr_html = coaching["corr_html"]
 
     # 1. Task Appropriateness (/5) — strict word-length gate
     if insufficient:
@@ -517,7 +714,8 @@ def evaluate_writing_submission(
             "Fluency": _rating_label(written_fluency, "fluency"),
             "Coherence": _rating_label(coherence_struct, "coherence"),
             "Grammar control": _rating_label(linguistic_mastery, "grammar"),
-            "Vocabulary range": _rating_label(linguistic_mastery, "vocab")
+            "Vocabulary range": _rating_label(linguistic_mastery, "vocab"),
+            "Task relevance": "strong" if task_app >= 3.5 else ("adequate" if task_app >= 2.2 else "limited"),
         },
         "criteria": [
             {"name": "Task Appropriateness", "score": task_app, "max": 5},
@@ -542,8 +740,10 @@ def evaluate_writing_submission(
                 "highlighted_original_html": orig_html,
                 "corrected_text": corrected_text,
                 "highlighted_corrected_html": corr_html,
+                "upgraded_b2_c1": coaching["upgraded_b2_c1"],
+                "vocabulary_upgrade": coaching["vocabulary_upgrade"],
                 "grammar_errors": sum(1 for e in errors if e["category"] == "grammaire"),
-                "vocab_errors": sum(1 for e in errors if e["category"] == "lexique"),
+                "vocab_errors": sum(1 for e in errors if e["category"] in ("lexique", "vocabulaire")),
                 "errors": errors
             }
         ],
@@ -608,11 +808,15 @@ def evaluate_speaking_transcript(
             })
         elif spk == "student":
             turn_idx += 1
-            t_errors, t_corr_text, t_orig_html, t_corr_html = _analyze_text_errors(txt)
+            coaching = _analyze_turn_coaching(txt)
+            t_errors = coaching["errors"]
+            t_corr_text = coaching["corrected_text"]
+            t_orig_html = coaching["orig_html"]
+            t_corr_html = coaching["corr_html"]
             all_errors.extend(t_errors)
 
             g_cnt = sum(1 for e in t_errors if e["category"] == "grammaire")
-            v_cnt = sum(1 for e in t_errors if e["category"] == "lexique")
+            v_cnt = sum(1 for e in t_errors if e["category"] in ("lexique", "vocabulaire"))
             filler_cnt = len(re.findall(r"\b(euh|uh|um)\b", txt, re.IGNORECASE))
             t_words = len(re.findall(r"\b[\w'’À-ÿ\-]+\b", txt))
             flu_pct = max(45, min(96, 85 + min(10, t_words // 6) - (filler_cnt * 5)))
@@ -626,6 +830,9 @@ def evaluate_speaking_transcript(
                 "highlighted_original_html": t_orig_html,
                 "corrected_text": t_corr_text,
                 "highlighted_corrected_html": t_corr_html,
+                "upgraded_b2_c1": coaching["upgraded_b2_c1"],
+                "pronunciation_tip": coaching["pronunciation_tip"],
+                "vocabulary_upgrade": coaching["vocabulary_upgrade"],
                 "grammar_errors": g_cnt,
                 "vocab_errors": v_cnt,
                 "pronunciation_pct": pron_pct,
@@ -770,6 +977,7 @@ def evaluate_speaking_transcript(
             f"({cap_reason}). Assessed at {cefr} (NCLC {nclc}, {final_score}/20)."
         )
 
+    elision_errs = sum(1 for e in all_errors if "élision" in (e.get("explanation_fr") or "").lower() or "liaison" in (e.get("explanation_fr") or "").lower())
     report_payload = {
         "module": "speaking",
         "task_number": task_number,
@@ -779,10 +987,13 @@ def evaluate_speaking_transcript(
         "cefr_level": cefr,
         "nclc_score": nclc,
         "performance_overview": {
+            "Pronunciation": "strong" if pron_5 >= 3.8 else ("adequate" if pron_5 >= 2.6 else "limited"),
             "Fluency": _rating_label(fluency_5, "fluency"),
-            "Coherence": _rating_label(coh_5, "coherence"),
+            "Intonation": "natural" if filler_total <= 2 and fluency_5 >= 2.8 else "hesitant",
+            "Liaisons": "adequate" if elision_errs == 0 else "some errors",
             "Grammar control": _rating_label(ling_5, "grammar"),
-            "Vocabulary range": _rating_label(ling_5, "vocab")
+            "Vocabulary range": _rating_label(ling_5, "vocab"),
+            "Task relevance": "strong" if task_app_5 >= 3.5 else ("adequate" if task_app_5 >= 2.2 else "limited"),
         },
         "criteria": [
             {"name": "Task Appropriateness", "score": task_app_5, "max": 5},

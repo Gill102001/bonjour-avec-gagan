@@ -49,8 +49,14 @@ class TCFSpeechEngine {
             this.recognition.interimResults = true;
             this.recognition.maxAlternatives = 1;
 
+            this.recognition.onstart = () => {
+                if (this.callbacks.onMicStateChange) {
+                    this.callbacks.onMicStateChange(true);
+                }
+            };
+
             this.recognition.onresult = (event) => {
-                // Strictly ignore any audio while AI is speaking, paused, or within 650ms echo cooldown
+                // Strictly ignore any audio while AI is speaking, paused, or within 220ms echo cooldown
                 if (this.isSpeakingAI || this.isPaused || Date.now() < this.aiCooldownUntil) return;
 
                 let interim = '';
@@ -85,6 +91,9 @@ class TCFSpeechEngine {
             };
 
             this.recognition.onend = () => {
+                if (this.callbacks.onMicStateChange) {
+                    this.callbacks.onMicStateChange(false);
+                }
                 // Restart recognition ONLY when session is active, unpaused, and AI is NOT speaking
                 if (this.isSessionActive && !this.isPaused && !this.isSpeakingAI && Date.now() >= this.aiCooldownUntil) {
                     try { this.recognition.start(); } catch (err) {}
@@ -185,10 +194,12 @@ class TCFSpeechEngine {
             const barWidth = (width / bufferLength) * 2.2;
             let barHeight;
             let x = 0;
+            let maxBin = 0;
 
             for (let i = 0; i < bufferLength; i++) {
+                if (dataArray[i] > maxBin) maxBin = dataArray[i];
                 barHeight = (dataArray[i] / 255) * height;
-                if (!this.isSpeakingAI && !this.isPaused && dataArray[i] > 140) {
+                if (!this.isSpeakingAI && !this.isPaused && dataArray[i] > 125) {
                     this.resetSilenceTimer();
                     this.canvasCtx.fillStyle = '#dc2626';
                 } else {
@@ -196,6 +207,11 @@ class TCFSpeechEngine {
                 }
                 this.canvasCtx.fillRect(x, height - barHeight, barWidth, barHeight);
                 x += barWidth + 1;
+            }
+
+            // Notify active vocal energy so AI never interrupts mid-sentence
+            if (!this.isSpeakingAI && !this.isPaused && maxBin > 130 && this.callbacks.onVoiceActivity) {
+                this.callbacks.onVoiceActivity();
             }
         };
         render();
@@ -234,6 +250,9 @@ class TCFSpeechEngine {
         if (this.recognition) {
             try { this.recognition.abort(); } catch (e) {}
         }
+        if (this.callbacks.onMicStateChange) {
+            this.callbacks.onMicStateChange(false);
+        }
 
         if (!this.synth) {
             this.isSpeakingAI = false;
@@ -257,8 +276,8 @@ class TCFSpeechEngine {
         const finishAISpeech = () => {
             if (finished) return;
             finished = true;
-            // 650ms cooldown so speaker tail/echo dies completely before mic starts listening again
-            this.aiCooldownUntil = Date.now() + 650;
+            // Short 220ms cooldown (hardware echoCancellation handles tail) so candidate's opening words aren't lost
+            this.aiCooldownUntil = Date.now() + 220;
             setTimeout(() => {
                 this.isSpeakingAI = false;
                 this.resetSilenceTimer();
@@ -266,7 +285,7 @@ class TCFSpeechEngine {
                 if (this.recognition && this.isSessionActive && !this.isPaused) {
                     try { this.recognition.start(); } catch (e) {}
                 }
-            }, 650);
+            }, 220);
         };
 
         utterance.onend = finishAISpeech;

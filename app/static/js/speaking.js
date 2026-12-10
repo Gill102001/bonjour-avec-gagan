@@ -195,6 +195,20 @@ async function startSpeakingSession() {
     // Initialize speech engine with configured silence threshold
     speechEngine = new TCFSpeechEngine({
         maxSilenceSeconds: configuredSilenceSeconds + 1,
+        onMicStateChange: (active) => {
+            const dot = document.getElementById('mic-live-dot');
+            if (dot) {
+                dot.className = active
+                    ? "w-2 h-2 rounded-full bg-emerald-500 animate-ping"
+                    : "w-2 h-2 rounded-full bg-amber-400";
+            }
+        },
+        onVoiceActivity: () => {
+            // Candidate is actively speaking into mic — extend pause timer so AI never interrupts mid-thought!
+            if (currentTaskNumber !== 3 && (pendingStudentBuffer.trim() || latestInterimSpeech.trim())) {
+                scheduleAutoCommit(3800);
+            }
+        },
         onStudentSpeech: (text) => handleStudentSpeech(text),
         onInterim: (text) => {
             if (isPaused) return;
@@ -202,10 +216,9 @@ async function startSpeakingSession() {
             const combined = [pendingStudentBuffer, latestInterimSpeech].filter(Boolean).join(" ").trim();
             if (combined) {
                 document.getElementById('interim-speech-preview').innerText = combined;
-                // Keep resetting debounce while user is actively speaking interim words
+                // Keep resetting debounce while user is actively producing interim words!
                 if (currentTaskNumber !== 3 && latestInterimSpeech.trim()) {
-                    clearTimeout(turnDebounceTimer);
-                    turnDebounceTimer = setTimeout(() => commitStudentTurnNow(), 2200);
+                    scheduleAutoCommit(3800);
                 }
             }
         },
@@ -237,6 +250,16 @@ async function startSpeakingSession() {
 
     // Trigger Examiner's opening greeting / instructions first; timer starts AFTER spoken instructions
     triggerExaminerTurn("", false);
+}
+
+function scheduleAutoCommit(delayMs = 3800) {
+    clearTimeout(turnDebounceTimer);
+    turnDebounceTimer = setTimeout(() => {
+        const combined = [pendingStudentBuffer, latestInterimSpeech].filter(Boolean).join(" ").trim();
+        if (combined) {
+            commitStudentTurnNow();
+        }
+    }, delayMs);
 }
 
 function startPrepTimer() {
@@ -398,12 +421,10 @@ function handleStudentSpeech(text) {
                 renderTranscriptFeed();
                 document.getElementById('interim-speech-preview').innerText = window.t('mic_listening_placeholder');
             }
-        }, 2500);
+        }, 3500);
     } else {
-        // Task 1 & Task 2: Wait 2.2 seconds of silence after candidate's last word before AI responds
-        turnDebounceTimer = setTimeout(() => {
-            commitStudentTurnNow();
-        }, 2200);
+        // Task 1 & Task 2: Patient 3.8s silence after candidate's last word so AI never interrupts mid-thought!
+        scheduleAutoCommit(3800);
     }
 }
 
