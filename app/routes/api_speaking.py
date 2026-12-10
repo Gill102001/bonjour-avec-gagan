@@ -1,15 +1,27 @@
+import os
 import json
 import base64
 import uuid
 from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel
 from app.database import get_db
 from app.auth import get_current_user
 from app.models import SpeakingTurnRequest, SpeakingFinishRequest
-from app.ai_service import generate_examiner_reply, transcribe_audio_with_whisper
+from app.ai_service import (
+    generate_examiner_reply,
+    transcribe_audio_with_whisper,
+    transcribe_audio_bytes_with_whisper,
+    get_examiner_settings,
+)
 from app.evaluation_engine import evaluate_speaking_transcript
 from app.config import UPLOADS_DIR
 
 router = APIRouter(prefix="/api/speaking", tags=["speaking"])
+
+
+class TurnTranscribeRequest(BaseModel):
+    audio_base64: str = ""
+
 
 @router.get("/config")
 def get_speaking_config(request: Request):
@@ -25,7 +37,31 @@ def get_speaking_config(request: Request):
         silence = max(10, min(60, int(row["value"]))) if row and row["value"] else 25
     except ValueError:
         silence = 25
-    return {"silence_seconds": silence}
+    settings = get_examiner_settings()
+    openai_key = (settings.get("openai_api_key") or os.getenv("OPENAI_API_KEY", "")).strip()
+    return {
+        "silence_seconds": silence,
+        "whisper_enabled": bool(openai_key and len(openai_key) >= 20),
+    }
+
+
+@router.post("/transcribe-turn")
+def transcribe_speaking_turn(req: TurnTranscribeRequest, request: Request):
+    """Transcribes a single isolated student turn via OpenAI Whisper when configured."""
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    raw_b64 = (req.audio_base64 or "").strip()
+    if not raw_b64:
+        return {"text": ""}
+    if "," in raw_b64:
+        raw_b64 = raw_b64.split(",", 1)[1]
+    try:
+        audio_bytes = base64.b64decode(raw_b64)
+    except Exception:
+        return {"text": ""}
+    text = transcribe_audio_bytes_with_whisper(audio_bytes, filename=f"turn_{uuid.uuid4().hex[:8]}.webm")
+    return {"text": text}
 
 @router.post("/turn")
 def speaking_turn(req: SpeakingTurnRequest, request: Request):

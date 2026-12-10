@@ -12,6 +12,9 @@ let sessionStartTime = null;
 let isPaused = false;
 
 let configuredSilenceSeconds = 25;
+let whisperEnabled = false;
+let manualTurnMode = false;
+let isCommittingTurn = false;
 let pendingStudentBuffer = "";
 let latestInterimSpeech = "";
 let lastFlushedInterim = "";
@@ -48,11 +51,34 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const limEl = document.getElementById('silence-limit-display');
                 if (limEl) limEl.innerText = `${configuredSilenceSeconds}s`;
             }
+            whisperEnabled = Boolean(cfg.whisper_enabled);
         }
     } catch (e) {}
 
     selectSpeakingTask(taskParam);
 });
+
+function updateTurnModeUI() {
+    const btn = document.getElementById('btn-turn-mode');
+    const lbl = document.getElementById('turn-mode-label');
+    if (!btn || !lbl) return;
+    if (manualTurnMode) {
+        lbl.innerText = window.t('spk_mode_manual');
+        btn.className = "px-2 py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 border border-amber-300 text-[10px] font-bold text-amber-800 transition";
+    } else {
+        lbl.innerText = window.t('spk_mode_auto');
+        btn.className = "px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[10px] font-bold text-slate-700 transition";
+    }
+}
+
+function toggleTurnMode() {
+    manualTurnMode = !manualTurnMode;
+    updateTurnModeUI();
+    clearTimeout(turnDebounceTimer);
+    if (!manualTurnMode && currentTaskNumber !== 3 && (pendingStudentBuffer.trim() || latestInterimSpeech.trim())) {
+        scheduleAutoCommit(5500);
+    }
+}
 
 function refreshSpeakingI18n() {
     const isEn = (localStorage.getItem('tcf_lang') === 'en');
@@ -72,9 +98,7 @@ function refreshSpeakingI18n() {
     if (pauseEl) pauseEl.innerText = isPaused ? window.t('btn_resume') : window.t('btn_pause');
     const tc = document.getElementById('turn-counter');
     if (tc) tc.innerText = `${conversationHistory.length} ${window.t('spk_turns_suffix')}`;
-    if (isEn) {
-        // Keep existing state label consistent
-    }
+    updateTurnModeUI();
 }
 
 async function selectSpeakingTask(taskNum) {
@@ -206,7 +230,7 @@ async function startSpeakingSession() {
         onVoiceActivity: () => {
             // Candidate is actively speaking into mic — extend pause timer so AI never interrupts mid-thought!
             if (currentTaskNumber !== 3 && (pendingStudentBuffer.trim() || latestInterimSpeech.trim())) {
-                scheduleAutoCommit(3800);
+                scheduleAutoCommit(5500);
             }
         },
         onStudentSpeech: (text) => handleStudentSpeech(text),
@@ -218,7 +242,7 @@ async function startSpeakingSession() {
                 document.getElementById('interim-speech-preview').innerText = combined;
                 // Keep resetting debounce while user is actively producing interim words!
                 if (currentTaskNumber !== 3 && latestInterimSpeech.trim()) {
-                    scheduleAutoCommit(3800);
+                    scheduleAutoCommit(5500);
                 }
             }
         },
@@ -252,12 +276,14 @@ async function startSpeakingSession() {
     triggerExaminerTurn("", false);
 }
 
-function scheduleAutoCommit(delayMs = 3800) {
+function scheduleAutoCommit(delayMs = 5500) {
     clearTimeout(turnDebounceTimer);
+    if (manualTurnMode) return;
     turnDebounceTimer = setTimeout(() => {
+        if (manualTurnMode) return;
         const combined = [pendingStudentBuffer, latestInterimSpeech].filter(Boolean).join(" ").trim();
         if (combined) {
-            commitStudentTurnNow();
+            commitStudentTurnNow(false);
         }
     }, delayMs);
 }
@@ -423,46 +449,75 @@ function handleStudentSpeech(text) {
             }
         }, 3500);
     } else {
-        // Task 1 & Task 2: Patient 3.8s silence after candidate's last word so AI never interrupts mid-thought!
-        scheduleAutoCommit(3800);
+        // Task 1 & Task 2: Patient 5.5s silence after candidate's last word (or unlimited in Manual mode)
+        scheduleAutoCommit(5500);
     }
 }
 
-function commitStudentTurnNow() {
-    if (!sessionStartTime) return;
+async function commitStudentTurnNow(skipWhisper = false) {
+    if (!sessionStartTime || isCommittingTurn) return;
+    isCommittingTurn = true;
     clearTimeout(turnDebounceTimer);
-    if (latestInterimSpeech.trim()) {
-        lastFlushedInterim = latestInterimSpeech.trim().toLowerCase();
-    }
-    const fullTurnText = [pendingStudentBuffer, latestInterimSpeech].filter(Boolean).join(" ").trim();
 
-    if (!fullTurnText) {
-        // In Task 3, buffer might already have auto-committed at 2.5s; let Done trigger an examiner follow-up
-        if (currentTaskNumber === 3) {
-            const lastStudent = [...conversationHistory].reverse().find(x => x.speaker === 'student');
-            if (lastStudent) {
-                triggerExaminerTurn(lastStudent.text, false);
+    try {
+        if (latestInterimSpeech.trim()) {
+            lastFlushedInterim = latestInterimSpeech.trim().toLowerCase();
+        }
+        let fullTurnText = [pendingStudentBuffer, latestInterimSpeech].filter(Boolean).join(" ").trim();
+
+        if (!fullTurnText) {
+            if (currentTaskNumber === 3) {
+                const lastStudent = [...conversationHistory].reverse().find(x => x.speaker === 'student');
+                if (lastStudent) {
+                    triggerExaminerTurn(lastStudent.text, false);
+                }
+            }
+            return;
+        }
+
+        pendingStudentBuffer = "";
+        latestInterimSpeech = "";
+
+        if (!skipWhisper && whisperEnabled && speechEngine && typeof speechEngine.popTurnAudioBase64 === 'function') {
+            document.getElementById('interim-speech-preview').innerText = "...";
+            try {
+                const turnB64 = await speechEngine.popTurnAudioBase64();
+                if (turnB64) {
+                    const fetcher = window.apiFetch || fetch;
+                    const tRes = await fetcher('/api/speaking/transcribe-turn', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ audio_base64: turnB64 })
+                    });
+                    if (tRes.ok) {
+                        const tData = await tRes.json();
+                        if (tData.text && tData.text.trim().length > 2) {
+                            fullTurnText = tData.text.trim();
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn("Turn Whisper upgrade skipped:", e);
             }
         }
-        return;
+
+        conversationHistory.push({
+            speaker: 'student',
+            text: fullTurnText,
+            timestamp: Math.round((Date.now() - sessionStartTime) / 1000)
+        });
+
+        renderTranscriptFeed();
+        document.getElementById('interim-speech-preview').innerText = "✓";
+        triggerExaminerTurn(fullTurnText, false);
+    } finally {
+        isCommittingTurn = false;
     }
-
-    pendingStudentBuffer = "";
-    latestInterimSpeech = "";
-    conversationHistory.push({
-        speaker: 'student',
-        text: fullTurnText,
-        timestamp: Math.round((Date.now() - sessionStartTime) / 1000)
-    });
-
-    renderTranscriptFeed();
-    document.getElementById('interim-speech-preview').innerText = "✓";
-    triggerExaminerTurn(fullTurnText, false);
 }
 
 function handleSilenceRelance() {
     if (pendingStudentBuffer.trim() || latestInterimSpeech.trim()) {
-        commitStudentTurnNow();
+        commitStudentTurnNow(false);
         return;
     }
     console.log("Silence limit triggered. Requesting examiner relance...");
@@ -477,9 +532,9 @@ function sendFallbackSpeech() {
     input.value = "";
     lastFlushedInterim = "";
     handleStudentSpeech(val);
-    // In fallback typing mode, commit right away if Task 1/2
+    // In fallback typing mode, commit right away without overwriting with mic Whisper audio
     if (currentTaskNumber !== 3) {
-        commitStudentTurnNow();
+        commitStudentTurnNow(true);
     }
 }
 

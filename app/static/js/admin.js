@@ -288,6 +288,22 @@ async function deleteQuestion(qId, topicId) {
     }
 }
 
+function renderAdminAiStatusBadge(provider) {
+    const badge = document.getElementById('admin-ai-status-badge');
+    if (!badge) return;
+    const isEn = localStorage.getItem('tcf_lang') === 'en';
+    if (provider === 'openai') {
+        badge.className = "px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold shrink-0";
+        badge.innerText = isEn ? "✅ Active: OpenAI GPT-4o + Whisper" : "✅ Actif : OpenAI GPT-4o + Whisper";
+    } else if (provider === 'gemini') {
+        badge.className = "px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-brand-800 text-xs font-bold shrink-0";
+        badge.innerText = isEn ? "✅ Active: Google Gemini Pro Coach" : "✅ Actif : Google Gemini Pro Coach";
+    } else {
+        badge.className = "px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold shrink-0";
+        badge.innerText = isEn ? "⚙️ Active: Offline Rules (Add API Key for GPT-4o/Gemini)" : "⚙️ Actif : Moteur Local (Ajoutez une clé API pour GPT-4o/Gemini)";
+    }
+}
+
 // SETTINGS & PROMPT
 async function loadAdminSettings() {
     try {
@@ -307,6 +323,7 @@ async function loadAdminSettings() {
         if (data.gemini_api_key && document.getElementById('setting-gemini-key')) {
             document.getElementById('setting-gemini-key').value = data.gemini_api_key;
         }
+        renderAdminAiStatusBadge(data.active_ai_provider || 'offline');
     } catch (e) {
         console.error("Error loading settings:", e);
     }
@@ -331,6 +348,7 @@ async function saveAdminSettings() {
             })
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        await loadAdminSettings();
         if (window.showToast) showToast("Paramètres de l'examinateur IA enregistrés avec succès !", "success");
     } catch (e) {
         console.error("Error saving settings:", e);

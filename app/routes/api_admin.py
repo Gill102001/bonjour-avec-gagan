@@ -1,3 +1,4 @@
+import os
 from fastapi import APIRouter, HTTPException, Request, Depends
 from typing import Dict, Any
 from app.database import get_db
@@ -19,6 +20,15 @@ def get_settings():
     cursor.execute("SELECT key, value FROM settings")
     settings = {row["key"]: row["value"] for row in cursor.fetchall()}
     conn.close()
+    openai_key = (settings.get("openai_api_key") or os.getenv("OPENAI_API_KEY", "")).strip()
+    gemini_key = (settings.get("gemini_api_key") or os.getenv("GEMINI_API_KEY", "")).strip()
+    if len(openai_key) >= 20:
+        active_provider = "openai"
+    elif len(gemini_key) >= 15:
+        active_provider = "gemini"
+    else:
+        active_provider = "offline"
+    settings["active_ai_provider"] = active_provider
     return settings
 
 @router.post("/settings")

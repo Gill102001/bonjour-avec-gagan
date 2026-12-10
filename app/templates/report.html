@@ -208,13 +208,42 @@
         if (cachedReportData) renderReport(cachedReportData);
     }
 
+    let cachedReportFrenchVoice = null;
+    function getBestFrenchVoice() {
+        if (!window.speechSynthesis) return null;
+        if (cachedReportFrenchVoice) return cachedReportFrenchVoice;
+        const voices = window.speechSynthesis.getVoices() || [];
+        cachedReportFrenchVoice =
+            voices.find(v => v.lang === 'fr-CA') ||
+            voices.find(v => v.lang === 'fr-FR') ||
+            voices.find(v => v.lang && v.lang.toLowerCase().startsWith('fr')) ||
+            voices.find(v => v.name && (v.name.toLowerCase().includes('french') || v.name.toLowerCase().includes('français'))) ||
+            null;
+        return cachedReportFrenchVoice;
+    }
+    if (window.speechSynthesis && typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+        window.speechSynthesis.onvoiceschanged = () => {
+            cachedReportFrenchVoice = null;
+            getBestFrenchVoice();
+        };
+    }
+
     function speakFromButton(btn) {
         const text = btn.getAttribute('data-speak-text') || '';
         if (!text || !window.speechSynthesis) return;
         window.speechSynthesis.cancel();
+        document.querySelectorAll('.report-speaker-active').forEach(el => {
+            el.classList.remove('report-speaker-active', 'ring-2', 'ring-brand-500', 'bg-blue-100', 'scale-105');
+        });
         const u = new SpeechSynthesisUtterance(text);
         u.lang = 'fr-FR';
         u.rate = 0.92;
+        const voice = getBestFrenchVoice();
+        if (voice) u.voice = voice;
+        btn.classList.add('report-speaker-active', 'ring-2', 'ring-brand-500', 'bg-blue-100', 'scale-105');
+        const clearHighlight = () => btn.classList.remove('report-speaker-active', 'ring-2', 'ring-brand-500', 'bg-blue-100', 'scale-105');
+        u.onend = clearHighlight;
+        u.onerror = clearHighlight;
         window.speechSynthesis.speak(u);
     }
 
@@ -345,9 +374,11 @@
                             <div class="text-xs text-slate-800 leading-relaxed">${t.highlighted_original_html || esc(t.original_text)}</div>
                         </div>
                         <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-1.5">
-                            <div class="flex items-center justify-between">
+                            <div class="flex items-center justify-between gap-2">
                                 <div class="text-[10px] font-extrabold uppercase text-emerald-700">${isEn ? 'CORRECTED VERSION' : 'VERSION CORRIGÉE'}</div>
-                                <button type="button" data-speak-text="${esc(t.corrected_text || '')}" onclick="speakFromButton(this)" title="Listen" class="text-xs hover:scale-110 transition">🔊</button>
+                                <button type="button" data-speak-text="${esc(t.corrected_text || '')}" onclick="speakFromButton(this)" title="${isEn ? 'Listen in French' : 'Écouter en français'}" class="w-8 h-8 rounded-full bg-white hover:bg-blue-50 border border-emerald-200 text-emerald-700 flex items-center justify-center transition shadow-sm shrink-0">
+                                    <i data-lucide="volume-2" class="w-4 h-4"></i>
+                                </button>
                             </div>
                             <div class="text-xs text-slate-800 leading-relaxed">${t.highlighted_corrected_html || esc(t.corrected_text)}</div>
                         </div>
@@ -355,9 +386,11 @@
 
                     ${t.upgraded_b2_c1 ? `
                         <div class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-1.5">
-                            <div class="flex items-center justify-between">
+                            <div class="flex items-center justify-between gap-2">
                                 <div class="text-[10px] font-extrabold uppercase text-indigo-800">✨ ${isEn ? 'UPGRADED B2–C1 VERSION (Natural Connectors & Vocabulary)' : 'VERSION NIVEAU B2–C1 (Connecteurs & Vocabulaire Avancé)'}</div>
-                                <button type="button" data-speak-text="${esc(t.upgraded_b2_c1)}" onclick="speakFromButton(this)" title="Listen" class="text-xs hover:scale-110 transition">🔊</button>
+                                <button type="button" data-speak-text="${esc(t.upgraded_b2_c1)}" onclick="speakFromButton(this)" title="${isEn ? 'Listen in French' : 'Écouter en français'}" class="w-8 h-8 rounded-full bg-white hover:bg-indigo-100 border border-indigo-200 text-indigo-700 flex items-center justify-center transition shadow-sm shrink-0">
+                                    <i data-lucide="volume-2" class="w-4 h-4"></i>
+                                </button>
                             </div>
                             <div class="text-xs text-indigo-950 font-medium leading-relaxed">${esc(t.upgraded_b2_c1)}</div>
                         </div>
@@ -384,15 +417,15 @@
                         <div class="space-y-2 pt-1">
                             <div class="text-[11px] font-extrabold uppercase text-slate-500">${t.errors.length} ${isEn ? 'ERROR(S) IN THIS ANSWER' : 'ERREUR(S) RELEVÉE(S)'}</div>
                             ${t.errors.map(err => `
-                                <div class="p-3.5 rounded-xl bg-white border border-slate-200 flex items-start justify-between gap-3">
+                                <div class="p-3.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-3">
                                     <div class="space-y-1 text-xs">
                                         <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px] uppercase">${esc(err.category || 'grammaire')}</span>
                                         <div class="text-red-700 font-semibold">✕ ${isEn ? 'Error:' : 'Erreur :'} « ${esc(err.original)} »</div>
                                         <div class="text-emerald-700 font-bold">✓ Correction : « ${esc(err.correction)} »</div>
                                         <div class="text-slate-600 text-[11px]">💡 ${esc(err.explanation)}</div>
                                     </div>
-                                    <button type="button" data-speak-text="${esc(err.correction || '')}" onclick="speakFromButton(this)" title="Listen" class="p-2 rounded-full border border-slate-200 hover:bg-blue-50 text-brand-700 shrink-0">
-                                        🔊
+                                    <button type="button" data-speak-text="${esc(err.correction || t.corrected_text || '')}" onclick="speakFromButton(this)" title="${isEn ? 'Listen to correction' : 'Écouter la correction'}" class="w-10 h-10 rounded-full bg-blue-50 hover:bg-blue-100 border border-blue-200 text-brand-700 flex items-center justify-center transition shadow-sm shrink-0">
+                                        <i data-lucide="volume-2" class="w-4 h-4"></i>
                                     </button>
                                 </div>
                             `).join('')}
@@ -400,6 +433,7 @@
                     ` : `<div class="text-xs text-emerald-700 font-semibold">✅ ${isEn ? 'Accurate French — no grammatical errors detected in this response.' : 'Français correct — aucune erreur majeure détectée dans cette réponse.'}</div>`}
                 </div>
             `).join('');
+            if (window.lucide) lucide.createIcons();
         } else {
             turnsEl.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 text-xs text-slate-600 whitespace-pre-line">${esc(data.feedback_summary || 'Aucune transcription détaillée disponible.')}</div>`;
         }

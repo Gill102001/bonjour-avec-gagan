@@ -93,23 +93,33 @@ def generate_examiner_reply(
 
     return run_local_tcf_engine(topic, questions, conversation_history, student_latest_text)
 
-def transcribe_audio_with_whisper(audio_path) -> str:
-    """Uses OpenAI Whisper (whisper-1) to recover exact spoken French transcript if OpenAI key is configured."""
+def transcribe_audio_bytes_with_whisper(audio_bytes: bytes, filename: str = "turn.webm") -> str:
+    """Uses OpenAI Whisper (whisper-1) to recover exact spoken French transcript from raw audio bytes."""
     try:
         settings = get_examiner_settings()
         openai_key = (settings.get("openai_api_key") or os.getenv("OPENAI_API_KEY", "")).strip()
-        if not openai_key or len(openai_key) < 20 or not audio_path or not audio_path.exists():
+        if not openai_key or len(openai_key) < 20 or not audio_bytes or len(audio_bytes) < 400:
             return ""
-        with open(audio_path, "rb") as f:
-            resp = requests.post(
-                "https://api.openai.com/v1/audio/transcriptions",
-                headers={"Authorization": f"Bearer {openai_key}"},
-                files={"file": (audio_path.name, f, "audio/webm")},
-                data={"model": "whisper-1", "language": "fr"},
-                timeout=20
-            )
+        resp = requests.post(
+            "https://api.openai.com/v1/audio/transcriptions",
+            headers={"Authorization": f"Bearer {openai_key}"},
+            files={"file": (filename or "turn.webm", audio_bytes, "audio/webm")},
+            data={"model": "whisper-1", "language": "fr"},
+            timeout=20
+        )
         if resp.status_code == 200:
             return (resp.json().get("text") or "").strip()
+    except Exception as e:
+        print(f"Whisper transcription skipped: {e}")
+    return ""
+
+
+def transcribe_audio_with_whisper(audio_path) -> str:
+    """Uses OpenAI Whisper (whisper-1) to recover exact spoken French transcript if OpenAI key is configured."""
+    try:
+        if not audio_path or not audio_path.exists():
+            return ""
+        return transcribe_audio_bytes_with_whisper(audio_path.read_bytes(), filename=audio_path.name)
     except Exception as e:
         print(f"Whisper transcription skipped: {e}")
     return ""

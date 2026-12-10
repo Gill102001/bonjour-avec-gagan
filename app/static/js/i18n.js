@@ -68,6 +68,8 @@ const translations = {
         mic_listening_placeholder: "Parlez dans votre micro...",
         text_fallback_placeholder: "Saisir votre réponse si micro inactif...",
         btn_send: "Envoyer",
+        spk_mode_auto: "Auto (5.5s)",
+        spk_mode_manual: "Manuel (Sans coupure)",
 
         // Writing
         writing_wtab1: "Tâche 1 (Message : 60-120m)",
@@ -305,6 +307,8 @@ const translations = {
         mic_listening_placeholder: "Speak into your microphone...",
         text_fallback_placeholder: "Type your answer if microphone is unavailable...",
         btn_send: "Send",
+        spk_mode_auto: "Auto (5.5s)",
+        spk_mode_manual: "Manual (No Auto-Cut)",
 
         // Writing
         writing_wtab1: "Task 1 (Message: 60–120 words)",

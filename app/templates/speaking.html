@@ -160,12 +160,17 @@
 
             <!-- Live recognized student speech interim -->
             <div class="pt-3 border-t border-slate-100 space-y-2">
-                <div class="flex items-center justify-between text-[11px] text-slate-500">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
                     <span class="font-semibold" data-i18n="voice_detected_label">Votre voix détectée :</span>
-                    <span class="text-emerald-600 font-bold flex items-center space-x-1">
-                        <span id="mic-live-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-                        <span data-i18n="mic_active_label">Micro actif</span>
-                    </span>
+                    <div class="flex items-center space-x-2">
+                        <button type="button" id="btn-turn-mode" onclick="toggleTurnMode()" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-200 text-[10px] font-bold text-slate-700 transition" title="Auto 5.5s / Manuel">
+                            <span id="turn-mode-label" data-i18n="spk_mode_auto">Auto (5.5s)</span>
+                        </button>
+                        <span class="text-emerald-600 font-bold flex items-center space-x-1">
+                            <span id="mic-live-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                            <span data-i18n="mic_active_label">Micro actif</span>
+                        </span>
+                    </div>
                 </div>
                 <div class="flex items-center space-x-2">
                     <div id="interim-speech-preview" class="flex-grow p-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs italic min-h-[38px] flex items-center" data-i18n="mic_listening_placeholder">
@@ -190,6 +195,6 @@
 </div>
 
 <!-- Audio Scripts -->
-<script src="/static/js/speech.js?v=20261210"></script>
-<script src="/static/js/speaking.js?v=20261210"></script>
+<script src="/static/js/speech.js?v=20261211"></script>
+<script src="/static/js/speaking.js?v=20261211"></script>
 {% endblock %}

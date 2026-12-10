@@ -6,6 +6,8 @@ class TCFSpeechEngine {
         this.synth = window.speechSynthesis;
         this.mediaRecorder = null;
         this.audioChunks = [];
+        this.turnRecorder = null;
+        this.turnChunks = [];
         this.audioContext = null;
         this.analyser = null;
         this.micStream = null;
@@ -115,6 +117,9 @@ class TCFSpeechEngine {
         if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
             try { this.mediaRecorder.pause(); } catch (e) {}
         }
+        if (this.turnRecorder && this.turnRecorder.state === 'recording') {
+            try { this.turnRecorder.pause(); } catch (e) {}
+        }
     }
 
     resume() {
@@ -122,12 +127,61 @@ class TCFSpeechEngine {
         if (this.synth) {
             try { this.synth.resume(); } catch (e) {}
         }
-        if (this.mediaRecorder && this.mediaRecorder.state === 'paused') {
+        if (this.mediaRecorder && this.mediaRecorder.state === 'paused' && !this.isSpeakingAI) {
             try { this.mediaRecorder.resume(); } catch (e) {}
+        }
+        if (this.turnRecorder && this.turnRecorder.state === 'paused' && !this.isSpeakingAI) {
+            try { this.turnRecorder.resume(); } catch (e) {}
         }
         if (this.recognition && this.isSessionActive && !this.isSpeakingAI && Date.now() >= this.aiCooldownUntil) {
             try { this.recognition.start(); } catch (e) {}
         }
+    }
+
+    startTurnRecorder() {
+        if (!this.micStream || !this.isSessionActive || this.isPaused || this.isSpeakingAI) return;
+        if (this.turnRecorder && this.turnRecorder.state === 'recording') return;
+        try {
+            this.turnChunks = [];
+            this.turnRecorder = new MediaRecorder(this.micStream);
+            this.turnRecorder.ondataavailable = (e) => {
+                if (e.data && e.data.size > 0 && !this.isSpeakingAI) {
+                    this.turnChunks.push(e.data);
+                }
+            };
+            this.turnRecorder.start(500);
+        } catch (e) {
+            this.turnRecorder = null;
+        }
+    }
+
+    async popTurnAudioBase64() {
+        if (!this.turnRecorder || this.turnRecorder.state === 'inactive') {
+            this.turnChunks = [];
+            return null;
+        }
+        const rec = this.turnRecorder;
+        this.turnRecorder = null;
+        const blob = await new Promise((resolve) => {
+            rec.onstop = () => {
+                const chunks = this.turnChunks.slice();
+                this.turnChunks = [];
+                resolve(chunks.length ? new Blob(chunks, { type: 'audio/webm' }) : null);
+            };
+            try {
+                rec.stop();
+            } catch (e) {
+                this.turnChunks = [];
+                resolve(null);
+            }
+        });
+        if (!blob || blob.size < 400) return null;
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result);
+            reader.onerror = () => resolve(null);
+            reader.readAsDataURL(blob);
+        });
     }
 
     async startAudio(canvasElement) {
@@ -151,7 +205,7 @@ class TCFSpeechEngine {
             this.audioChunks = [];
             this.mediaRecorder = new MediaRecorder(this.micStream);
             this.mediaRecorder.ondataavailable = (e) => {
-                if (e.data.size > 0) this.audioChunks.push(e.data);
+                if (e.data.size > 0 && !this.isSpeakingAI) this.audioChunks.push(e.data);
             };
             this.mediaRecorder.start(1000);
 
@@ -245,17 +299,29 @@ class TCFSpeechEngine {
     }
 
     speakFrench(text, onEndCallback) {
-        // CRITICAL: Abort mic SpeechRecognition BEFORE AI speaks so AI's own voice is NEVER captured as student speech!
+        // CRITICAL: Abort mic SpeechRecognition + pause recorders BEFORE AI speaks so AI's own voice is NEVER captured!
         this.isSpeakingAI = true;
         if (this.recognition) {
             try { this.recognition.abort(); } catch (e) {}
         }
+        if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
+            try { this.mediaRecorder.pause(); } catch (e) {}
+        }
+        if (this.turnRecorder && this.turnRecorder.state !== 'inactive') {
+            try { this.turnRecorder.stop(); } catch (e) {}
+            this.turnRecorder = null;
+        }
+        this.turnChunks = [];
         if (this.callbacks.onMicStateChange) {
             this.callbacks.onMicStateChange(false);
         }
 
         if (!this.synth) {
             this.isSpeakingAI = false;
+            if (this.mediaRecorder && this.mediaRecorder.state === 'paused' && !this.isPaused) {
+                try { this.mediaRecorder.resume(); } catch (e) {}
+            }
+            this.startTurnRecorder();
             if (onEndCallback) onEndCallback();
             return;
         }
@@ -281,6 +347,10 @@ class TCFSpeechEngine {
             setTimeout(() => {
                 this.isSpeakingAI = false;
                 this.resetSilenceTimer();
+                if (this.mediaRecorder && this.mediaRecorder.state === 'paused' && !this.isPaused) {
+                    try { this.mediaRecorder.resume(); } catch (e) {}
+                }
+                this.startTurnRecorder();
                 if (onEndCallback) onEndCallback();
                 if (this.recognition && this.isSessionActive && !this.isPaused) {
                     try { this.recognition.start(); } catch (e) {}
@@ -300,6 +370,10 @@ class TCFSpeechEngine {
         if (this.synth) this.synth.cancel();
         if (this.recognition) {
             try { this.recognition.abort(); } catch (e) {}
+        }
+        if (this.turnRecorder && this.turnRecorder.state !== 'inactive') {
+            try { this.turnRecorder.stop(); } catch (e) {}
+            this.turnRecorder = null;
         }
         if (this.animationFrameId) cancelAnimationFrame(this.animationFrameId);
 
