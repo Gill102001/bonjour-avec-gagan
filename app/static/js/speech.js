@@ -301,6 +301,10 @@ class TCFSpeechEngine {
     speakFrench(text, onEndCallback) {
         // CRITICAL: Abort mic SpeechRecognition + pause recorders BEFORE AI speaks so AI's own voice is NEVER captured!
         this.isSpeakingAI = true;
+        if (this.currentTtsAudio) {
+            try { this.currentTtsAudio.pause(); this.currentTtsAudio.src = ''; } catch (e) {}
+            this.currentTtsAudio = null;
+        }
         if (this.recognition) {
             try { this.recognition.abort(); } catch (e) {}
         }
@@ -316,32 +320,11 @@ class TCFSpeechEngine {
             this.callbacks.onMicStateChange(false);
         }
 
-        if (!this.synth) {
-            this.isSpeakingAI = false;
-            if (this.mediaRecorder && this.mediaRecorder.state === 'paused' && !this.isPaused) {
-                try { this.mediaRecorder.resume(); } catch (e) {}
-            }
-            this.startTurnRecorder();
-            if (onEndCallback) onEndCallback();
-            return;
-        }
-
-        this.synth.cancel();
-
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'fr-FR';
-        utterance.rate = 0.96;
-        utterance.pitch = 1.0;
-
-        if (!this.cachedFrenchVoice) this.loadFrenchVoice();
-        if (this.cachedFrenchVoice) {
-            utterance.voice = this.cachedFrenchVoice;
-        }
-
         let finished = false;
         const finishAISpeech = () => {
             if (finished) return;
             finished = true;
+            this.currentTtsAudio = null;
             // Short 220ms cooldown (hardware echoCancellation handles tail) so candidate's opening words aren't lost
             this.aiCooldownUntil = Date.now() + 220;
             setTimeout(() => {
@@ -358,15 +341,61 @@ class TCFSpeechEngine {
             }, 220);
         };
 
-        utterance.onend = finishAISpeech;
-        utterance.onerror = finishAISpeech;
+        const speakBrowserFallback = () => {
+            if (!this.synth) {
+                finishAISpeech();
+                return;
+            }
+            this.synth.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'fr-FR';
+            utterance.rate = 0.96;
+            utterance.pitch = 1.0;
 
-        this.synth.speak(utterance);
+            if (!this.cachedFrenchVoice) this.loadFrenchVoice();
+            if (this.cachedFrenchVoice) {
+                utterance.voice = this.cachedFrenchVoice;
+            }
+            utterance.onend = finishAISpeech;
+            utterance.onerror = finishAISpeech;
+            this.synth.speak(utterance);
+        };
+
+        // Try natural Neural French TTS from backend first; fall back seamlessly to browser voice
+        const ttsUrl = `/api/speaking/tts?text=${encodeURIComponent((text || '').slice(0, 600))}`;
+        fetch(ttsUrl)
+            .then(res => {
+                if (!res.ok) throw new Error('TTS unavailable');
+                return res.blob();
+            })
+            .then(blob => {
+                if (!this.isSessionActive) { finishAISpeech(); return; }
+                const objUrl = URL.createObjectURL(blob);
+                const audio = new Audio(objUrl);
+                this.currentTtsAudio = audio;
+                audio.onended = () => {
+                    URL.revokeObjectURL(objUrl);
+                    finishAISpeech();
+                };
+                audio.onerror = () => {
+                    URL.revokeObjectURL(objUrl);
+                    speakBrowserFallback();
+                };
+                audio.play().catch(() => {
+                    URL.revokeObjectURL(objUrl);
+                    speakBrowserFallback();
+                });
+            })
+            .catch(() => speakBrowserFallback());
     }
 
     async stopAudio() {
         this.isSessionActive = false;
         clearInterval(this.silenceInterval);
+        if (this.currentTtsAudio) {
+            try { this.currentTtsAudio.pause(); this.currentTtsAudio.src = ''; } catch (e) {}
+            this.currentTtsAudio = null;
+        }
         if (this.synth) this.synth.cancel();
         if (this.recognition) {
             try { this.recognition.abort(); } catch (e) {}

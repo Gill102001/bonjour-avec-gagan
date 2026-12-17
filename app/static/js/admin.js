@@ -297,10 +297,13 @@ function renderAdminAiStatusBadge(provider) {
         badge.innerText = isEn ? "✅ Active: OpenAI GPT-4o + Whisper" : "✅ Actif : OpenAI GPT-4o + Whisper";
     } else if (provider === 'gemini') {
         badge.className = "px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-brand-800 text-xs font-bold shrink-0";
-        badge.innerText = isEn ? "✅ Active: Google Gemini Pro Coach" : "✅ Actif : Google Gemini Pro Coach";
+        badge.innerText = isEn ? "✅ Active: Google Gemini Pro Coach + Neural Voice" : "✅ Actif : Google Gemini + Voix Neurale";
+    } else if (provider === 'groq') {
+        badge.className = "px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold shrink-0";
+        badge.innerText = isEn ? "✅ Active: Groq Llama-3.3 + Whisper" : "✅ Actif : Groq Llama-3.3 + Whisper";
     } else {
-        badge.className = "px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold shrink-0";
-        badge.innerText = isEn ? "⚙️ Active: Offline Rules (Add API Key for GPT-4o/Gemini)" : "⚙️ Actif : Moteur Local (Ajoutez une clé API pour GPT-4o/Gemini)";
+        badge.className = "px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-brand-800 text-xs font-bold shrink-0";
+        badge.innerText = isEn ? "✨ Active: Smart French NLP + Neural Voice" : "✨ Actif : Moteur NLP Français + Voix Neurale";
     }
 }
 
@@ -323,7 +326,10 @@ async function loadAdminSettings() {
         if (data.gemini_api_key && document.getElementById('setting-gemini-key')) {
             document.getElementById('setting-gemini-key').value = data.gemini_api_key;
         }
-        renderAdminAiStatusBadge(data.active_ai_provider || 'offline');
+        if (data.groq_api_key && document.getElementById('setting-groq-key')) {
+            document.getElementById('setting-groq-key').value = data.groq_api_key;
+        }
+        renderAdminAiStatusBadge(data.active_ai_provider || 'hybrid');
     } catch (e) {
         console.error("Error loading settings:", e);
     }
@@ -334,6 +340,7 @@ async function saveAdminSettings() {
     const silence = document.getElementById('setting-silence-seconds').value;
     const openaiKey = document.getElementById('setting-openai-key').value.trim();
     const geminiKey = document.getElementById('setting-gemini-key')?.value.trim() || "";
+    const groqKey = document.getElementById('setting-groq-key')?.value.trim() || "";
 
     try {
         const fetcher = window.apiFetch || fetch;
@@ -344,7 +351,8 @@ async function saveAdminSettings() {
                 examiner_prompt: prompt,
                 silence_seconds: silence,
                 openai_api_key: openaiKey,
-                gemini_api_key: geminiKey
+                gemini_api_key: geminiKey,
+                groq_api_key: groqKey
             })
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);

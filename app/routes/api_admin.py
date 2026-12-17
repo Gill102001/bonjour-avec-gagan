@@ -22,12 +22,15 @@ def get_settings():
     conn.close()
     openai_key = (settings.get("openai_api_key") or os.getenv("OPENAI_API_KEY", "")).strip()
     gemini_key = (settings.get("gemini_api_key") or os.getenv("GEMINI_API_KEY", "")).strip()
+    groq_key = (settings.get("groq_api_key") or os.getenv("GROQ_API_KEY", "")).strip()
     if len(openai_key) >= 20:
         active_provider = "openai"
     elif len(gemini_key) >= 15:
         active_provider = "gemini"
+    elif len(groq_key) >= 20:
+        active_provider = "groq"
     else:
-        active_provider = "offline"
+        active_provider = "hybrid"
     settings["active_ai_provider"] = active_provider
     return settings
 

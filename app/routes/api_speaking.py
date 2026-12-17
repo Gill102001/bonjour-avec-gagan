@@ -2,7 +2,10 @@ import os
 import json
 import base64
 import uuid
+import asyncio
+from collections import OrderedDict
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import Response
 from pydantic import BaseModel
 from app.database import get_db
 from app.auth import get_current_user
@@ -16,7 +19,19 @@ from app.ai_service import (
 from app.evaluation_engine import evaluate_speaking_transcript
 from app.config import UPLOADS_DIR
 
+try:
+    import edge_tts
+except ImportError:
+    edge_tts = None
+
 router = APIRouter(prefix="/api/speaking", tags=["speaking"])
+_TTS_CACHE: OrderedDict = OrderedDict()
+_ALLOWED_FR_VOICES = {
+    "fr-CA-SylvieNeural",
+    "fr-CA-JeanNeural",
+    "fr-FR-DeniseNeural",
+    "fr-FR-HenriNeural",
+}
 
 
 class TurnTranscribeRequest(BaseModel):
@@ -39,10 +54,51 @@ def get_speaking_config(request: Request):
         silence = 25
     settings = get_examiner_settings()
     openai_key = (settings.get("openai_api_key") or os.getenv("OPENAI_API_KEY", "")).strip()
+    groq_key = (settings.get("groq_api_key") or os.getenv("GROQ_API_KEY", "")).strip()
     return {
         "silence_seconds": silence,
-        "whisper_enabled": bool(openai_key and len(openai_key) >= 20),
+        "whisper_enabled": bool(len(openai_key) >= 20 or len(groq_key) >= 20),
+        "neural_tts_enabled": bool(edge_tts is not None),
     }
+
+
+@router.get("/tts")
+async def synthesize_french_tts(text: str = "", voice: str = "fr-CA-SylvieNeural", request: Request = None):
+    """Generates natural neural French/Québécois MP3 speech using edge-tts with zero API key."""
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    if edge_tts is None:
+        raise HTTPException(status_code=503, detail="Neural TTS unavailable")
+    clean_text = (text or "").strip()[:600]
+    if not clean_text:
+        raise HTTPException(status_code=400, detail="Text is required")
+    safe_voice = voice if voice in _ALLOWED_FR_VOICES else "fr-CA-SylvieNeural"
+    cache_key = (safe_voice, clean_text)
+
+    if cache_key in _TTS_CACHE:
+        _TTS_CACHE.move_to_end(cache_key)
+        return Response(content=_TTS_CACHE[cache_key], media_type="audio/mpeg")
+
+    async def _gen():
+        chunks = []
+        comm = edge_tts.Communicate(clean_text, safe_voice)
+        async for chunk in comm.stream():
+            if chunk.get("type") == "audio":
+                chunks.append(chunk["data"])
+        return b"".join(chunks)
+
+    try:
+        mp3_bytes = await asyncio.wait_for(_gen(), timeout=6.0)
+        if not mp3_bytes:
+            raise HTTPException(status_code=503, detail="Empty TTS output")
+        if len(clean_text) <= 350:
+            _TTS_CACHE[cache_key] = mp3_bytes
+            if len(_TTS_CACHE) > 64:
+                _TTS_CACHE.popitem(last=False)
+        return Response(content=mp3_bytes, media_type="audio/mpeg")
+    except Exception:
+        raise HTTPException(status_code=503, detail="Neural TTS timeout")
 
 
 @router.post("/transcribe-turn")

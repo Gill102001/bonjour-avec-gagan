@@ -318,16 +318,19 @@ def _build_b2_c1_upgrade(corrected_str: str) -> str:
     upgrades = [
         (r"\bj'habite au Canada\b", "je réside actuellement au Canada"),
         (r"\bje vis au Canada\b", "je réside au Canada"),
+        (r"\bj'habite\b", "je réside"),
         (r"\bj'aime le football\b", "je me passionne notamment pour le football"),
         (r"\bj'aime le sport\b", "je pratique régulièrement des activités sportives"),
         (r"\bj'aime la musique\b", "j'apprécie particulièrement la musique"),
         (r"\bj'aime\b", "j'apprécie particulièrement"),
         (r"\bje travaille\b", "j'exerce une activité professionnelle"),
         (r"\bpour améliorer mon français\b", "afin de perfectionner ma maîtrise du français"),
+        (r"\bpour apprendre\b", "afin d'acquérir"),
         (r"\bparce que\b", "étant donné que"),
         (r"\bmais\b", "toutefois,"),
         (r"\bje pense que\b", "à mon avis, il est indéniable que"),
         (r"\bc'est très important\b", "cela revêt une importance capitale"),
+        (r"\bc'est très bien\b", "cela constitue un véritable atout"),
         (r"\bbeaucoup de\b", "de nombreux"),
         (r"\bil y a beaucoup de\b", "on constate la présence de nombreux"),
     ]
@@ -336,10 +339,10 @@ def _build_b2_c1_upgrade(corrected_str: str) -> str:
 
     # Prepend a natural B2 discourse connector if sentence doesn't start with one
     lower_up = up.lower()
-    if not any(lower_up.startswith(c) for c in ["en effet", "à mon avis", "tout d'abord", "bonjour", "salut", "cela fait", "actuellement"]):
+    if not any(lower_up.startswith(c) for c in ["en effet", "à mon avis", "tout d'abord", "bonjour", "salut", "cela fait", "actuellement", "permettez"]):
         up = "En effet, " + up[0].lower() + up[1:]
     elif lower_up.startswith("bonjour,"):
-        up = re.sub(r"^Bonjour,\s*", "Bonjour ! Permettez-moi de vous expliquer : ", up)
+        up = re.sub(r"^Bonjour,\s*", "Bonjour ! Permettez-moi de me présenter : ", up)
 
     up = up[0].upper() + up[1:] if len(up) > 1 else up.upper()
     if up[-1] not in ".!?":
@@ -374,10 +377,62 @@ def _build_pronunciation_and_vocab_coaching(text: str) -> Tuple[str, str]:
     return (" ".join(pron_tips[:2]), " • ".join(vocab_tips[:2]))
 
 
+def _fetch_languagetool_french_matches(text: str, reserved_spans: List[Tuple[int, int]]) -> List[Tuple[int, int, str, str, str, str]]:
+    """
+    Calls LanguageTool's free public French NLP API (zero API key required) to detect genuine
+    conjugation, gender/plural agreement, preposition, and spelling mistakes beyond static regexes.
+    Returns list of (start, end, orig, corr, category, msg_fr). Silently returns [] on network/rate-limit failure.
+    """
+    if not text or len(text.strip()) < 6:
+        return []
+    try:
+        resp = requests.post(
+            "https://api.languagetool.org/v2/check",
+            data={
+                "language": "fr",
+                "text": text,
+                "disabledCategories": "TYPOGRAPHY,PUNCTUATION",
+                "disabledRules": "FRENCH_WHITESPACE,WHITESPACE_RULE,UPPERCASE_SENTENCE_START,POINT_FINAL,APOS_TYP,HUNSPELL_RULE",
+            },
+            timeout=4,
+        )
+        if resp.status_code != 200:
+            return []
+        results = []
+        for m in resp.json().get("matches", []):
+            offset = m.get("offset")
+            length = m.get("length")
+            repls = m.get("replacements") or []
+            if offset is None or not length or not repls:
+                continue
+            start, end = int(offset), int(offset) + int(length)
+            if start < 0 or end > len(text):
+                continue
+            if any(not (end <= rs or start >= re_) for rs, re_ in reserved_spans):
+                continue
+            orig = text[start:end]
+            corr = (repls[0].get("value") or "").strip()
+            if not corr or orig.lower() == corr.lower():
+                continue
+            # Ignore punctuation-only or casing-only tweaks on speech transcripts
+            if re.sub(r"[\s.,!?;:'\"-]", "", orig.lower()) == re.sub(r"[\s.,!?;:'\"-]", "", corr.lower()):
+                continue
+            cat_id = (m.get("rule", {}).get("category", {}).get("id") or "").upper()
+            category = "vocabulaire" if "SEMANTICS" in cat_id or "TYPO" in cat_id else "grammaire"
+            msg_fr = (m.get("message") or "").strip()
+            results.append((start, end, orig, corr, category, msg_fr))
+            reserved_spans.append((start, end))
+            if len(results) >= 6:
+                break
+        return results
+    except Exception:
+        return []
+
+
 def _analyze_turn_coaching(text: str) -> Dict[str, Any]:
     """
-    Full coaching analysis for a turn or essay. Uses OpenAI GPT-4o or Google Gemini if configured,
-    otherwise uses strict French rules + difflib word highlights + B2-C1 upgrade + pronunciation coaching.
+    Full coaching analysis for a turn or essay. Uses OpenAI GPT-4o, Google Gemini, or Groq Llama
+    if configured, otherwise uses curated TCF rules + live LanguageTool French NLP + difflib highlights + B2-C1 upgrade.
     Never invents fake errors.
     """
     # Try LLM deep coaching first if API key is configured
@@ -421,6 +476,20 @@ def _analyze_turn_coaching(text: str) -> Dict[str, Any]:
                 "explanation_en": f"English word '{orig}' used in a French exam.",
                 "rule": "Vocabulaire"
             })
+
+    # Zero-key French NLP pass via LanguageTool for agreement, conjugation, gender, and accents
+    reserved_spans = [(s, e) for s, e, _, _ in matches_to_highlight]
+    for start, end, orig, corr, lt_cat, msg_fr in _fetch_languagetool_french_matches(text, reserved_spans):
+        matches_to_highlight.append((start, end, orig, corr))
+        errors.append({
+            "category": lt_cat,
+            "original": orig,
+            "correction": corr,
+            "explanation": f"{msg_fr} (Suggested: '{corr}')" if msg_fr else f"Use '{corr}' instead of '{orig}'.",
+            "explanation_fr": msg_fr or f"Remplacez « {orig} » par « {corr} ».",
+            "explanation_en": f"Use '{corr}' instead of '{orig}'. ({msg_fr})" if msg_fr else f"Use '{corr}' instead of '{orig}'.",
+            "rule": lt_cat.capitalize()
+        })
 
     matches_to_highlight.sort(key=lambda x: x[0])
 
@@ -489,17 +558,18 @@ def _polish_french_text(txt: str) -> str:
 
 
 def _try_llm_turn_coaching(text: str):
-    """Uses OpenAI GPT-4o or Google Gemini (if configured in DB/env) for genuine strict French coaching."""
+    """Uses OpenAI GPT-4o, Google Gemini, or Groq Llama (if configured in DB/env) for genuine strict French coaching."""
     try:
         from app.database import get_db
         conn = get_db()
-        rows = conn.execute("SELECT key, value FROM settings WHERE key IN ('openai_api_key', 'gemini_api_key')").fetchall()
+        rows = conn.execute("SELECT key, value FROM settings WHERE key IN ('openai_api_key', 'gemini_api_key', 'groq_api_key')").fetchall()
         conn.close()
         kv = {r["key"]: (r["value"] or "").strip() for r in rows}
         openai_key = kv.get("openai_api_key") or os.getenv("OPENAI_API_KEY", "").strip()
         gemini_key = kv.get("gemini_api_key") or os.getenv("GEMINI_API_KEY", "").strip()
+        groq_key = kv.get("groq_api_key") or os.getenv("GROQ_API_KEY", "").strip()
 
-        if len(openai_key) < 20 and len(gemini_key) < 20:
+        if len(openai_key) < 20 and len(gemini_key) < 15 and len(groq_key) < 20:
             return None
 
         prompt = (
@@ -523,17 +593,22 @@ def _try_llm_turn_coaching(text: str):
         )
 
         raw_content = None
-        if len(openai_key) >= 20:
+        for api_url, key, model in [
+            ("https://api.openai.com/v1/chat/completions", openai_key, "gpt-4o"),
+            ("https://api.groq.com/openai/v1/chat/completions", groq_key, "llama-3.3-70b-versatile"),
+        ]:
+            if len(key) < 20 or raw_content:
+                continue
             resp = requests.post(
-                "https://api.openai.com/v1/chat/completions",
-                headers={"Authorization": f"Bearer {openai_key}", "Content-Type": "application/json"},
-                json={"model": "gpt-4o", "messages": [{"role": "user", "content": prompt}], "temperature": 0.15, "max_tokens": 700},
+                api_url,
+                headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+                json={"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": 0.15, "max_tokens": 700},
                 timeout=14
             )
             if resp.status_code == 200:
                 raw_content = resp.json()["choices"][0]["message"]["content"].strip()
 
-        if not raw_content and len(gemini_key) >= 20:
+        if not raw_content and len(gemini_key) >= 15:
             resp = requests.post(
                 f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={gemini_key}",
                 headers={"Content-Type": "application/json"},
